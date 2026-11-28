@@ -40,7 +40,8 @@ import { useListado } from '@/lib/use-listado'
 import type { AuditEntry } from '@/types/api'
 
 const TITULO = 'Auditoría'
-const DESCRIPCION = 'Quién hizo qué, sobre qué y desde dónde.'
+const DESCRIPCION =
+  'Quién hizo qué, sobre qué y desde dónde. Se guarda dos años; exporte a Excel lo que quiera conservar más tiempo.'
 const PERIODO_POR_DEFECTO: Periodo = 'mes'
 
 /** Solo para quien administra; al resto se le explica por qué, sin una

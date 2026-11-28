@@ -128,7 +128,7 @@ export function AccountActivityPage() {
 
       <PageHeader
         title="Actividad de la cuenta"
-        description="Cada inicio y cierre de sesión, y cada cambio de seguridad. Si no reconoce alguno, cambie su contraseña."
+        description="Cada inicio y cierre de sesión, y cada cambio de seguridad, de los últimos dos años. Si no reconoce alguno, cambie su contraseña."
       />
 
       <FilterBar
