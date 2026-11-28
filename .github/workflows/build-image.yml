@@ -61,6 +61,8 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # La caché guardaría el apk upgrade de otro día, sin sus parches.
+          no-cache-filters: servicio
 
       # Arrancar exige la API; aquí basta la imagen.
       - name: Probar la imagen
