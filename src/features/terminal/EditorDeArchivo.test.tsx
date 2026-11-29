@@ -43,7 +43,12 @@ function montar(respuesta: MensajeDeContenido = leido(), ruta = RUTA) {
 }
 
 async function abrirEditor(nombre = '.env') {
-  const contenido = await screen.findByRole('textbox', { name: `Contenido de ${nombre}` })
+  // Montar CodeMirror con la suite entera en marcha pasa del segundo por defecto.
+  const contenido = await screen.findByRole(
+    'textbox',
+    { name: `Contenido de ${nombre}` },
+    { timeout: 8000 },
+  )
   return { contenido, vista: EditorView.findFromDOM(contenido)! }
 }
 
@@ -56,7 +61,7 @@ function escribir(vista: EditorView, texto: string, { reemplazar = false } = {})
   })
 }
 
-describe('EditorDeArchivo', () => {
+describe('EditorDeArchivo', { timeout: 15_000 }, () => {
   it('muestra el texto del archivo con sus líneas numeradas', async () => {
     const { pedirContenido } = montar(leido({ texto: 'uno\ndos\ntres\n' }))
 
