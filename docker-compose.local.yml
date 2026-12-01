@@ -3,7 +3,8 @@
 
 services:
   app:
-    image: node:22-alpine
+    # Igual que el Dockerfile, o npm reescribe el lockfile
+    image: node:26.13.1-alpine3.24
     working_dir: /app
     command: sh -c "npm install --no-audit --no-fund && npm run dev"
     environment:
