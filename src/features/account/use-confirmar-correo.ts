@@ -7,8 +7,7 @@ import { CLAVE_USUARIO } from '@/features/auth/session'
 import * as creditsApi from '@/features/credits/api'
 import { toApiError } from '@/lib/api-error'
 
-/** Pedir y confirmar el código; lo comparten el alta guiada y el aviso. */
-export function useConfirmarCorreo(onConfirmado: () => void) {
+export function useConfirmarCorreo() {
   const cliente = useQueryClient()
   const [aviso, setAviso] = useState<string | null>(null)
 
@@ -29,7 +28,6 @@ export function useConfirmarCorreo(onConfirmado: () => void) {
       await cliente.invalidateQueries({ queryKey: CLAVE_USUARIO })
       await cliente.invalidateQueries({ queryKey: creditsApi.clavesCreditos.todas })
       toast.success('Correo confirmado.')
-      onConfirmado()
     },
     onError: (error) => {
       const fallo = toApiError(error)
