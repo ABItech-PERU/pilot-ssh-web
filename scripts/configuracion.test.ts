@@ -1,6 +1,7 @@
-import { readConfiguracion } from './configuracion.mjs'
+import { buildConfigScript, readConfiguracion } from './configuracion.mjs'
 
 const PUBLICA = {
+  APP_TURNSTILE_SITEKEY: '0x4AAAAAAA',
   APP_API_URL: 'https://api.pilotssh.pe',
   APP_SITE_URL: 'https://app.pilotssh.pe',
 }
@@ -26,5 +27,31 @@ describe('readConfiguracion', () => {
     expect(() =>
       readConfiguracion({ APP_ENV: 'prod', APP_API_URL: 'http://api.pilotssh.pe' }),
     ).toThrow('APP_API_URL tiene que ser un origen público con https')
+  })
+})
+
+describe('clave pública de Turnstile', () => {
+  it('en local, sin clave, usa la de prueba de Cloudflare', () => {
+    expect(readConfiguracion({ APP_ENV: 'local' }).turnstileSitekey).toBe(
+      '1x00000000000000000000AA',
+    )
+  })
+
+  it('fuera de local la exige', () => {
+    const { APP_TURNSTILE_SITEKEY: _sinClave, ...sinClave } = PUBLICA
+
+    expect(() => readConfiguracion({ APP_ENV: 'uat', ...sinClave })).toThrow(
+      'APP_TURNSTILE_SITEKEY',
+    )
+  })
+
+  it('viaja en config.js', () => {
+    const configuracion = readConfiguracion({
+      APP_ENV: 'uat',
+      ...PUBLICA,
+      APP_TURNSTILE_SITEKEY: '0x4AAAAAAA',
+    })
+
+    expect(buildConfigScript(configuracion)).toContain('"turnstileSitekey":"0x4AAAAAAA"')
   })
 })

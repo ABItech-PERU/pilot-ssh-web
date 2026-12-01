@@ -3,6 +3,8 @@ export interface Configuracion {
   ambiente: 'local' | 'uat' | 'prod'
   /** Vacio en local, porque el proxy de Vite sirve /api. */
   apiUrl: string
+  /** Clave pública de Turnstile; en local, la de prueba de Cloudflare. */
+  turnstileSitekey: string
 }
 
 declare global {
@@ -15,6 +17,7 @@ const apiUrl = (configuracion.apiUrl ?? '').replace(/\/$/, '')
 export const env = {
   apiUrl,
   ambiente: configuracion.ambiente ?? 'local',
+  turnstileSitekey: configuracion.turnstileSitekey ?? '',
 
   /** Con wss fuera de local, porque el token viaja en la query. */
   get socketUrl() {
