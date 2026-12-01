@@ -71,6 +71,9 @@ export default defineConfig(({ isSsrBuild }) => {
       globals: true,
       setupFiles: ['./src/tests/setup.ts'],
       css: false,
+      // Con un proceso por núcleo, jsdom se queda sin CPU si la máquina
+      // está ocupada y las pruebas fallan por tiempo.
+      maxWorkers: '50%',
     },
   }
 })
