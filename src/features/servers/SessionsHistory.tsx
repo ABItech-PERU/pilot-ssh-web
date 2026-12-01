@@ -1,5 +1,11 @@
 import { useQuery, type QueryKey } from '@tanstack/react-query'
-import { ActivityIcon, KeyRoundIcon, SearchXIcon, TerminalIcon } from 'lucide-react'
+import {
+  ActivityIcon,
+  KeyRoundIcon,
+  PlayIcon,
+  SearchXIcon,
+  TerminalIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import { columnaDeNumero, DataTable, type Columna } from '@/components/data-table'
@@ -11,9 +17,13 @@ import {
   SearchInput,
 } from '@/components/filter-bar'
 import { Pagination } from '@/components/pagination'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EmptyState } from '@/components/states'
 import { PeriodFilter, PeriodRange } from '@/components/period-filter'
+import { canManage, useCurrentOrganization } from '@/features/organizations/current'
 import type { FiltrosDeHistorial } from '@/features/servers/api'
+import { SessionRecordingDialog } from '@/features/servers/SessionRecordingDialog'
 import { EstadoDeSesion } from '@/features/servers/server-parts'
 import { ESTADOS_DE_SESION } from '@/features/servers/sessions'
 import { formatDateTime, formatRelative } from '@/lib/format'
@@ -51,6 +61,9 @@ interface Props {
 export function SessionsHistory({ clave, pedir, credenciales, total }: Props) {
   const [porPagina, setPorPagina] = useState(20)
   const [periodo, setPeriodo] = useState<Periodo>(PERIODO_POR_DEFECTO)
+  const [grabacion, setGrabacion] = useState<TerminalSession | null>(null)
+  const { organization } = useCurrentOrganization()
+  const veGrabaciones = canManage(organization)
   const listado = useListado({
     filtrosIniciales: {
       search: '',
@@ -131,6 +144,34 @@ export function SessionsHistory({ clave, pedir, credenciales, total }: Props) {
       ancho: '10%',
       cell: (sesion) => <span className="tabular-nums">{sesion.duration}</span>,
     },
+    ...(veGrabaciones
+      ? [
+          {
+            key: 'acciones',
+            header: 'Acciones',
+            rol: 'acciones' as const,
+            alineacion: 'centro' as const,
+            acciones: 1,
+            ancho: '6rem',
+            cell: (sesion: TerminalSession) =>
+              sesion.has_recording && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Ver la grabación de la sesión de ${sesion.opened_by_name ?? 'alguien'}`}
+                      onClick={() => setGrabacion(sesion)}
+                    >
+                      <PlayIcon className="size-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Ver grabación</TooltipContent>
+                </Tooltip>
+              ),
+          },
+        ]
+      : []),
   ]
 
   // Cambiar el tamaño vuelve a la primera página: evita una página vacía
@@ -239,6 +280,8 @@ export function SessionsHistory({ clave, pedir, credenciales, total }: Props) {
         etiqueta="sesiones"
         onCambiar={setPagina}
       />
+
+      <SessionRecordingDialog sesion={grabacion} onCerrar={() => setGrabacion(null)} />
     </div>
   )
 }

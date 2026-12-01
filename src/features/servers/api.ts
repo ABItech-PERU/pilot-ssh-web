@@ -37,6 +37,8 @@ export const clavesServidor = {
     pageSize: number,
     filtros: FiltrosDeHistorial = {},
   ) => ['servers', 'detalle', id, 'history', page, pageSize, filtros] as const,
+  grabacion: (id: string, sesion: string) =>
+    ['servers', 'detalle', id, 'grabacion', sesion] as const,
   etiquetas: (organizationSlug: string | null) =>
     ['servers', 'labels', organizationSlug] as const,
   catalogo: (organizationSlug: string | null) =>
@@ -212,4 +214,13 @@ export async function updateCredential(id: string, input: Partial<CredentialInpu
 
 export async function deleteCredential(id: string) {
   await http.delete(`/server-users/${id}`)
+}
+
+/** Lo que mostró la terminal, en asciicast v2; la API ya la descomprime. */
+export async function fetchRecording(serverId: string, sessionId: string) {
+  const { data } = await http.get<string>(
+    `/servers/${serverId}/sessions/${sessionId}/recording`,
+    { responseType: 'text' },
+  )
+  return data
 }

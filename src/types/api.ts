@@ -34,6 +34,8 @@ export interface OrganizationSummary {
 }
 
 export interface Organization extends OrganizationSummary {
+  /** Graba lo que muestran las terminales; lo decide quien administra. */
+  records_sessions: boolean
   members_count: number
   servers_count: number
   credit_balance: string
@@ -224,6 +226,8 @@ export interface TerminalSession {
   status: SessionStatus
   duration: string
   client_ip: string | null
+  /** Solo la ve quien administra la organización. */
+  has_recording: boolean
 }
 
 /** Como se usa una maquina o una credencial en una ventana de dias. */

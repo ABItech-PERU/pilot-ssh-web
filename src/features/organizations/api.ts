@@ -17,7 +17,7 @@ export async function createOrganization(input: { name: string; slug?: string })
 
 export async function updateOrganization(
   slug: string,
-  input: { name?: string; slug?: string },
+  input: { name?: string; slug?: string; records_sessions?: boolean },
 ) {
   const { data } = await http.patch<Organization>(`/organizations/${slug}`, input)
   return data
