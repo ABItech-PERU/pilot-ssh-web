@@ -68,8 +68,9 @@ de la API y con estas diferencias:
 
 ## Problemas frecuentes
 
-| Síntoma                                              | Causa                                                                                       |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `Falta la variable WEB_URL en el ambiente uat`       | Falta la dirección de la web en el ambiente                                                 |
-| Falla `Auditar paquetes (npm audit)`                 | Una dependencia de producción tiene una vulnerabilidad alta: suba la versión que la corrige |
-| Falla en `Esperar la versión nueva` a los 10 minutos | El contenedor no arrancó: sin la API no prerenderiza y Swarm mantiene la versión anterior   |
+| Síntoma                                                   | Causa                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Falta la variable WEB_URL en el ambiente uat`            | Falta la dirección de la web en el ambiente                                                 |
+| Falla `Auditar paquetes (npm audit)`                      | Una dependencia de producción tiene una vulnerabilidad alta: suba la versión que la corrige |
+| `Revisar vulnerabilidades (Trivy)` falla con `curl: (22)` | GitHub no sirvió la descarga de Trivy en cinco intentos. Relance con «Re-run failed jobs»   |
+| Falla en `Esperar la versión nueva` a los 10 minutos      | El contenedor no arrancó: sin la API no prerenderiza y Swarm mantiene la versión anterior   |
