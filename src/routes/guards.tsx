@@ -1,6 +1,7 @@
 import { Loader2Icon } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 
+import { EmailVerificationRequiredPage } from '@/features/account/EmailVerificationRequiredPage'
 import { getDesvioDelAlta } from '@/features/auth/alta'
 import { useSession } from '@/features/auth/session'
 import { esPersonal, faltanDosPasos } from '@/features/backoffice/permisos'
@@ -18,6 +19,8 @@ export function RequireAuth() {
     // Destino guardado para volver ahí tras entrar
     return <Navigate to="/login" state={{ from: ubicacion.pathname }} replace />
   }
+
+  if (!user.has_verified_email) return <EmailVerificationRequiredPage />
 
   const desvio = getDesvioDelAlta(user.onboarding.completed, ubicacion.pathname)
   if (desvio) return <Navigate to={desvio} replace />

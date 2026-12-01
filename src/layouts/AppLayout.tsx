@@ -1,4 +1,3 @@
-import { EmailVerificationNotice } from '@/features/account/EmailVerificationNotice'
 import { TimeZoneNotice } from '@/features/account/TimeZoneNotice'
 import { BalanceNotice } from '@/features/credits/BalanceNotice'
 import { AppSidebar } from '@/layouts/AppSidebar'
@@ -13,7 +12,6 @@ export function AppLayout() {
       avisos={
         <>
           <TimeZoneNotice />
-          <EmailVerificationNotice />
           <BalanceNotice />
         </>
       }

@@ -16,9 +16,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { EmailCodeField } from '@/features/account/EmailCodeField'
-import { RegaloAlConfirmar } from '@/features/account/RegaloAlConfirmar'
-import { useConfirmarCorreo } from '@/features/account/use-confirmar-correo'
 import * as authApi from '@/features/auth/api'
 import { CLAVE_USUARIO, useSession } from '@/features/auth/session'
 import * as organizationsApi from '@/features/organizations/api'
@@ -48,20 +45,20 @@ const esquema = z.object({
 
 type Formulario = z.infer<typeof esquema>
 
-type Paso = 'correo' | 'datos' | 'espacio'
+type Paso = 'datos' | 'espacio'
 
-/** Pasos con pantalla propia, en orden; «Cuenta creada» no tiene. */
-const ORDEN: Paso[] = ['correo', 'datos', 'espacio']
+/** Pasos con pantalla propia, en orden. La cuenta y el correo ya están
+ *  hechos al llegar aquí. */
+const ORDEN: Paso[] = ['datos', 'espacio']
 
 const TITULOS: Record<Paso, string> = {
-  correo: 'Confirme su correo',
   datos: 'Ya casi está',
   espacio: '¿Cómo llamamos a su espacio?',
 }
 
 const CAMPOS = ['full_name'] as const
 
-/** Alta tras crear la cuenta: correo, nombre y espacio.
+/** Alta tras confirmar el correo, con el nombre y el espacio.
  *
  *  Nombre obligatorio: identifica a la persona en la auditoría.
  *  El espacio personal ya existe con un nombre de oficio; aquí se renombra.
@@ -70,12 +67,9 @@ export function OnboardingPage() {
   const { user, signOut } = useSession()
   const cliente = useQueryClient()
   const navegar = useNavigate()
-  const correoConfirmado = Boolean(user?.has_verified_email)
-  // El código se envía con el alta: se confirma con el correo reciente
-  const inicial: Paso = correoConfirmado ? 'datos' : 'correo'
-  const [paso, setPaso] = useState<Paso>(inicial)
+  const [paso, setPaso] = useState<Paso>('datos')
   // Paso más lejano alcanzado: se vuelve atrás con un clic, nunca se adelanta
-  const [alcanzado, setAlcanzado] = useState(ORDEN.indexOf(inicial))
+  const [alcanzado, setAlcanzado] = useState(0)
   const [etiquetas, setEtiquetas] = useState<string[]>(ETIQUETAS_POR_DEFECTO)
   const [avisoGeneral, setAvisoGeneral] = useState<string | null>(null)
   const [nombreTocado, setNombreTocado] = useState(false)
@@ -166,7 +160,7 @@ export function OnboardingPage() {
     navegar('/login', { replace: true })
   }
 
-  const progreso = buildPasos(paso, alcanzado, correoConfirmado)
+  const progreso = buildPasos(paso, alcanzado)
 
   return (
     <div className="bg-background flex min-h-pantalla flex-col">
@@ -196,25 +190,10 @@ export function OnboardingPage() {
           <div className="mt-6 lg:col-start-2 lg:mt-0">
             <div className="space-y-1.5">
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                {paso === 'correo' && correoConfirmado
-                  ? 'Correo confirmado'
-                  : TITULOS[paso]}
+                {TITULOS[paso]}
               </h1>
               <p className="text-muted-foreground text-sm text-pretty">
-                {paso === 'correo' ? (
-                  correoConfirmado ? (
-                    <>
-                      <span className="text-foreground font-medium">{user?.email}</span>{' '}
-                      ya está confirmado, y sus créditos de regalo están en su espacio.
-                    </>
-                  ) : (
-                    <>
-                      Le enviamos un código a{' '}
-                      <span className="text-foreground font-medium">{user?.email}</span>.
-                      Al confirmarlo recibe <RegaloAlConfirmar />.
-                    </>
-                  )
-                ) : paso === 'datos' ? (
+                {paso === 'datos' ? (
                   <>
                     Su cuenta ya está activa
                     {user?.email ? (
@@ -239,143 +218,139 @@ export function OnboardingPage() {
               </Alert>
             )}
 
-            {paso === 'correo' ? (
-              <PasoCorreo confirmado={correoConfirmado} onListo={() => irA('datos')} />
-            ) : (
-              <>
-                <form
-                  // Uno por paso: reusado, el nombre hereda el del espacio
-                  key={paso}
-                  id="alta-guiada"
-                  // En «Sus datos», Enter es «Continuar», no terminar el alta
-                  onSubmit={
-                    paso === 'datos'
-                      ? (evento) => {
-                          evento.preventDefault()
-                          void irAlEspacio()
-                        }
-                      : handleSubmit((valores) => terminar.mutate(valores))
-                  }
-                  className="border-border/70 bg-card mt-6 space-y-6 rounded-lg border p-5 sm:p-6"
-                  noValidate
-                >
-                  {paso === 'datos' ? (
-                    <div className="space-y-2">
-                      <Label htmlFor="full_name">Nombre y apellidos</Label>
-                      <Input
-                        id="full_name"
-                        autoComplete="off"
-                        autoCapitalize="words"
-                        spellCheck={false}
-                        autoFocus
-                        aria-invalid={Boolean(errors.full_name)}
-                        aria-describedby="pista-nombre"
-                        {...register('full_name', {
-                          onBlur: () => setNombreTocado(true),
-                          onChange: () => setNombreTocado(false),
-                        })}
-                      />
-                      {errors.full_name?.message ? (
-                        <FieldError message={errors.full_name.message} />
-                      ) : hayPropuesta ? (
-                        <p className="text-muted-foreground text-xs" role="status">
-                          ¿Lo escribimos{' '}
-                          <button
-                            type="button"
-                            className="text-foreground focus-visible:outline-ring font-medium underline underline-offset-2 focus-visible:-outline-offset-2 focus-visible:outline-1"
-                            onClick={() => {
-                              setValue('full_name', propuesta, { shouldValidate: true })
-                              setNombreTocado(false)
-                            }}
-                          >
-                            {propuesta}
-                          </button>
-                          ?
-                        </p>
-                      ) : (
-                        <p id="pista-nombre" className="text-muted-foreground text-xs">
-                          Aparece en el registro de sesiones y al compartir servidores.
-                        </p>
-                      )}
-                    </div>
+            <form
+              // Un formulario por paso. Reusado, el nombre heredaría el del espacio.
+              key={paso}
+              id="alta-guiada"
+              // En «Sus datos», Enter es «Continuar», no terminar el alta
+              onSubmit={
+                paso === 'datos'
+                  ? (evento) => {
+                      evento.preventDefault()
+                      void irAlEspacio()
+                    }
+                  : handleSubmit((valores) => terminar.mutate(valores))
+              }
+              className="border-border/70 bg-card mt-6 space-y-6 rounded-lg border p-5 sm:p-6"
+              noValidate
+            >
+              {paso === 'datos' ? (
+                <div className="space-y-2">
+                  <Label htmlFor="full_name">Nombre y apellidos</Label>
+                  <Input
+                    id="full_name"
+                    autoComplete="off"
+                    autoCapitalize="words"
+                    spellCheck={false}
+                    autoFocus
+                    aria-invalid={Boolean(errors.full_name)}
+                    aria-describedby="pista-nombre"
+                    {...register('full_name', {
+                      onBlur: () => setNombreTocado(true),
+                      onChange: () => setNombreTocado(false),
+                    })}
+                  />
+                  {errors.full_name?.message ? (
+                    <FieldError message={errors.full_name.message} />
+                  ) : hayPropuesta ? (
+                    <p className="text-muted-foreground text-xs" role="status">
+                      ¿Lo escribimos{' '}
+                      <button
+                        type="button"
+                        className="text-foreground focus-visible:outline-ring font-medium underline underline-offset-2 focus-visible:-outline-offset-2 focus-visible:outline-1"
+                        onClick={() => {
+                          setValue('full_name', propuesta, { shouldValidate: true })
+                          setNombreTocado(false)
+                        }}
+                      >
+                        {propuesta}
+                      </button>
+                      ?
+                    </p>
                   ) : (
-                    <>
-                      <div className="space-y-2">
-                        <Label htmlFor="organization_name">Nombre del espacio</Label>
-                        <Input
-                          id="organization_name"
-                          autoComplete="off"
-                          autoCapitalize="words"
-                          spellCheck={false}
-                          autoFocus
-                          aria-invalid={Boolean(errors.organization_name)}
-                          aria-describedby="pista-espacio"
-                          // Enter no envía: lo termina el botón,
-                          // no un Enter repetido desde «Sus datos»
-                          onKeyDown={(evento) => {
-                            if (evento.key === 'Enter') evento.preventDefault()
-                          }}
-                          {...register('organization_name')}
-                        />
-                        {errors.organization_name?.message ? (
-                          <FieldError message={errors.organization_name.message} />
-                        ) : (
-                          <p id="pista-espacio" className="text-muted-foreground text-xs">
-                            Su nombre, su empresa o su proyecto.
-                          </p>
-                        )}
-                      </div>
-
-                      <LabelTemplateField elegidas={etiquetas} onChange={setEtiquetas} />
-                    </>
+                    <p id="pista-nombre" className="text-muted-foreground text-xs">
+                      Aparece en el registro de sesiones y al compartir servidores.
+                    </p>
                   )}
-                </form>
-
-                {/* Fuera del <form>, bajo la tarjeta; enlazado por `form`
-                    para que Enter siga enviando */}
-                <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
-                  {paso === 'datos' ? (
-                    <Button
-                      // Clave propia: reusado por React, enviaría
-                      // el alta en pleno clic de «Continuar»
-                      key="continuar"
-                      type="button"
-                      size="lg"
-                      className="flex-1"
-                      onClick={irAlEspacio}
-                    >
-                      <ArrowRightIcon />
-                      Continuar
-                    </Button>
-                  ) : (
-                    <Button
-                      key="terminar"
-                      type="submit"
-                      form="alta-guiada"
-                      size="lg"
-                      className="flex-1"
-                      disabled={ocupado}
-                    >
-                      {terminar.isPending ? (
-                        <Loader2Icon className="animate-spin" />
-                      ) : (
-                        <ArrowRightIcon />
-                      )}
-                      Ir a mi panel
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    disabled={ocupado}
-                    onClick={() => irA(paso === 'datos' ? 'correo' : 'datos')}
-                  >
-                    Volver
-                  </Button>
                 </div>
-              </>
-            )}
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="organization_name">Nombre del espacio</Label>
+                    <Input
+                      id="organization_name"
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      spellCheck={false}
+                      autoFocus
+                      aria-invalid={Boolean(errors.organization_name)}
+                      aria-describedby="pista-espacio"
+                      // Enter no envía. Lo termina el botón,
+                      // no un Enter repetido desde «Sus datos»
+                      onKeyDown={(evento) => {
+                        if (evento.key === 'Enter') evento.preventDefault()
+                      }}
+                      {...register('organization_name')}
+                    />
+                    {errors.organization_name?.message ? (
+                      <FieldError message={errors.organization_name.message} />
+                    ) : (
+                      <p id="pista-espacio" className="text-muted-foreground text-xs">
+                        Su nombre, su empresa o su proyecto.
+                      </p>
+                    )}
+                  </div>
+
+                  <LabelTemplateField elegidas={etiquetas} onChange={setEtiquetas} />
+                </>
+              )}
+            </form>
+
+            {/* Fuera del <form>, bajo la tarjeta; enlazado por `form`
+                    para que Enter siga enviando */}
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
+              {paso === 'datos' ? (
+                <Button
+                  // Con clave propia. Reusado por React, enviaría
+                  // el alta en pleno clic de «Continuar»
+                  key="continuar"
+                  type="button"
+                  size="lg"
+                  className="flex-1"
+                  onClick={irAlEspacio}
+                >
+                  <ArrowRightIcon />
+                  Continuar
+                </Button>
+              ) : (
+                <Button
+                  key="terminar"
+                  type="submit"
+                  form="alta-guiada"
+                  size="lg"
+                  className="flex-1"
+                  disabled={ocupado}
+                >
+                  {terminar.isPending ? (
+                    <Loader2Icon className="animate-spin" />
+                  ) : (
+                    <ArrowRightIcon />
+                  )}
+                  Ir a mi panel
+                </Button>
+              )}
+              {paso === 'espacio' && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  disabled={ocupado}
+                  onClick={() => irA('datos')}
+                >
+                  Volver
+                </Button>
+              )}
+            </div>
           </div>
         </Container>
       </main>
@@ -393,15 +368,10 @@ interface PasoDelProgreso {
 }
 
 /** Pasos con nombre, no «paso 2 de 4»: ver lo hecho anima a terminar.
- *  El correo pospuesto queda sin marca.
  *
  *  Dos formas, no una adaptable: la columna lleva línea y descripción; en
  *  fila no caben. Se muestra una sola, y el lector de pantalla lee una. */
-function buildPasos(
-  paso: Paso,
-  alcanzado: number,
-  correoConfirmado: boolean,
-): PasoDelProgreso[] {
+function buildPasos(paso: Paso, alcanzado: number): PasoDelProgreso[] {
   const conPantalla = (
     clave: Paso,
     etiqueta: string,
@@ -422,14 +392,12 @@ function buildPasos(
       hecho: true,
       actual: false,
     },
-    conPantalla(
-      'correo',
-      'Su correo',
-      correoConfirmado
-        ? 'Confirmado, con 500 créditos de regalo'
-        : 'Para recibir 500 créditos de regalo',
-      correoConfirmado,
-    ),
+    {
+      etiqueta: 'Su correo',
+      detalle: 'Confirmado, con 500 créditos de regalo',
+      hecho: true,
+      actual: false,
+    },
     conPantalla(
       'datos',
       'Sus datos',
@@ -559,72 +527,5 @@ function ProgresoVertical({ pasos, onElegir }: Progreso) {
         )
       })}
     </ol>
-  )
-}
-
-/** Posponible: el aviso de la aplicación lo recuerda. Sin confirmar no
- *  llegan los créditos de regalo ni lo gratuito de cada día. */
-function PasoCorreo({
-  confirmado,
-  onListo,
-}: {
-  confirmado: boolean
-  onListo: () => void
-}) {
-  const [codigo, setCodigo] = useState('')
-  const { pedir, confirmar, aviso, limpiarAviso } = useConfirmarCorreo(onListo)
-
-  // Desde el progreso con el correo ya confirmado: solo continuar
-  if (confirmado) {
-    return (
-      <Button type="button" size="lg" className="mt-6 w-full" onClick={onListo}>
-        <ArrowRightIcon />
-        Continuar
-      </Button>
-    )
-  }
-
-  return (
-    <>
-      {aviso && (
-        <Alert variant="destructive" className="mt-6">
-          <AlertCircleIcon />
-          <AlertDescription>{aviso}</AlertDescription>
-        </Alert>
-      )}
-
-      <div className="border-border/70 bg-card mt-6 rounded-lg border p-5 sm:p-6">
-        <EmailCodeField
-          id="codigo-del-alta"
-          autoFocus
-          codigo={codigo}
-          onCodigo={(valor) => {
-            setCodigo(valor)
-            limpiarAviso()
-          }}
-          pedir={pedir}
-        />
-      </div>
-
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
-        <Button
-          type="button"
-          size="lg"
-          className="flex-1"
-          disabled={codigo.length < 6 || confirmar.isPending}
-          onClick={() => confirmar.mutate(codigo)}
-        >
-          {confirmar.isPending ? (
-            <Loader2Icon className="animate-spin" />
-          ) : (
-            <ArrowRightIcon />
-          )}
-          Confirmar
-        </Button>
-        <Button type="button" variant="outline" size="lg" onClick={onListo}>
-          Hacerlo después
-        </Button>
-      </div>
-    </>
   )
 }
