@@ -51,10 +51,14 @@ Compruébelo abriendo http://localhost:5190 en el navegador.
 | Ver lo que pasa en Vite                     | `docker service logs -f pilotssh_web_local_app`        |
 | Comprobar tipos y correr las pruebas        | `sh deploy/docker/pruebas.sh`                       |
 | Aplicar un cambio del `.env`                | `sh deploy/docker/desplegar.sh`                     |
-| Instalar un paquete nuevo de `package.json` | `docker service update --force pilotssh_web_local_app` |
+| Ponerse al día tras un `git pull`           | `sh deploy/docker/desplegar.sh`                     |
 
 > **Nota:** Al guardar un archivo, la página se actualiza sola. Las llamadas a `/api`,
 > `/media` y `/ws` van a la API de desarrollo, sin configurar nada.
+
+> **Nota:** Al arrancar, el contenedor instala los paquetes con `npm ci`, solo si
+> `package-lock.json` cambió desde la última vez. Nunca lo modifica: un paquete
+> nuevo se agrega a propósito, con `npm install <paquete>`.
 
 ---
 
