@@ -6,7 +6,12 @@ services:
     # Igual que el Dockerfile, o npm reescribe el lockfile
     image: node:26.13.1-alpine3.24
     working_dir: /app
-    command: sh -c "npm install --no-audit --no-fund && npm run dev"
+    # npm ci no toca el lockfile; solo reinstala si cambio desde la ultima vez
+    command: >-
+      sh -c "{ cmp -s package-lock.json node_modules/.lockfile-instalado ||
+      { npm ci --no-audit --no-fund &&
+      cp package-lock.json node_modules/.lockfile-instalado; }; } &&
+      exec npm run dev"
     environment:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     volumes:

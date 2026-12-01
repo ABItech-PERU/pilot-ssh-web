@@ -10,3 +10,8 @@ if [ "$APP_ENV" = local ]; then
 fi
 
 docker stack deploy --with-registry-auth --detach=false "$@" "pilotssh_web_${APP_ENV}"
+
+# Sin cambios en el compose, Swarm no reinicia y no ve librerias nuevas
+if [ "$APP_ENV" = local ]; then
+  docker service update --force --detach=false "pilotssh_web_${APP_ENV}_app"
+fi
