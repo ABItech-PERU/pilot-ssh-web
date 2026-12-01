@@ -47,8 +47,7 @@ type Formulario = z.infer<typeof esquema>
 
 type Paso = 'datos' | 'espacio'
 
-/** Pasos con pantalla propia, en orden. La cuenta y el correo ya están
- *  hechos al llegar aquí. */
+/** Pasos con pantalla propia; la cuenta y el correo ya están hechos. */
 const ORDEN: Paso[] = ['datos', 'espacio']
 
 const TITULOS: Record<Paso, string> = {

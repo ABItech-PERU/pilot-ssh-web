@@ -7,7 +7,6 @@ import { CLAVE_USUARIO } from '@/features/auth/session'
 import * as creditsApi from '@/features/credits/api'
 import { toApiError } from '@/lib/api-error'
 
-/** Pedir y confirmar el código del correo. */
 export function useConfirmarCorreo() {
   const cliente = useQueryClient()
   const [aviso, setAviso] = useState<string | null>(null)

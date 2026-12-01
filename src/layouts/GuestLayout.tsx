@@ -12,7 +12,7 @@ import { ThemeToggle } from '@/components/theme-toggle'
  *  página no se desplaza ni por redondeo de subpíxel con zoom. Solo se
  *  desplaza la columna del formulario, en pantallas bajas.
  */
-export function GuestLayout() {
+export function GuestLayout({ children }: { children?: React.ReactNode }) {
   useLockDocumentScroll()
 
   return (
@@ -29,7 +29,7 @@ export function GuestLayout() {
 
         <main className="flex flex-1 items-center justify-center px-6 pb-12">
           <div className="w-full max-w-sm">
-            <Outlet />
+            {children ?? <Outlet />}
           </div>
         </main>
       </div>

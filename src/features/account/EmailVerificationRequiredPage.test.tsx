@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ThemeProvider } from '@/components/theme-provider'
 import { EmailVerificationRequiredPage } from '@/features/account/EmailVerificationRequiredPage'
 import * as authApi from '@/features/auth/api'
 import { RequireAuth } from '@/routes/guards'
@@ -21,15 +22,6 @@ vi.mock('@/features/auth/session', async (original) => ({
     isAuthenticated: sesion.user !== null,
     isResolving: false,
     signOut: sesion.signOut,
-  }),
-}))
-
-vi.mock('@/features/sitio/api', async (original) => ({
-  ...(await original<typeof import('@/features/sitio/api')>()),
-  fetchPublicPricing: vi.fn().mockResolvedValue({
-    rules: [
-      { resource: 'server', resource_label: 'Servidor', credits_per_day: '10', free_allowance: 1 },
-    ],
   }),
 }))
 
@@ -52,7 +44,9 @@ function montar(ui: React.ReactNode, ruta = '/') {
   const cliente = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   render(
     <QueryClientProvider client={cliente}>
-      <MemoryRouter initialEntries={[ruta]}>{ui}</MemoryRouter>
+      <ThemeProvider>
+        <MemoryRouter initialEntries={[ruta]}>{ui}</MemoryRouter>
+      </ThemeProvider>
     </QueryClientProvider>,
   )
 }
@@ -68,6 +62,18 @@ function conGuardia() {
     '/app/servers',
   )
 }
+
+beforeAll(() => {
+  // jsdom no trae matchMedia, y el armazón de invitado la consulta.
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  )
+})
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -97,35 +103,45 @@ describe('EmailVerificationRequiredPage', () => {
     montar(<EmailVerificationRequiredPage />)
 
     expect(screen.getByText('ana@acme.pe')).toBeVisible()
-    await usuario.type(screen.getByLabelText('Código de seis dígitos'), '480915')
+    await usuario.type(screen.getByLabelText('Código de verificación'), '480915')
     await usuario.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     expect(vi.mocked(authApi.verifyEmail).mock.calls[0]?.[0]).toBe('480915')
   })
 
-  it('dice lo que se gana con las tarifas públicas', async () => {
+  it('el reenvío espera un minuto antes de otro', async () => {
+    const usuario = userEvent.setup()
     montar(<EmailVerificationRequiredPage />)
 
-    expect(await screen.findByText(/500 créditos de regalo, más 1 .+ gratis cada día/)).toBeVisible()
+    await usuario.click(screen.getByRole('button', { name: 'Reenviar código' }))
+
+    expect(authApi.requestEmailVerification).toHaveBeenCalledTimes(1)
+    expect(
+      await screen.findByRole('button', { name: /Puede reenviarlo en/ }),
+    ).toBeDisabled()
   })
 
   it('sin código vigente pide uno antes de escribirlo', async () => {
     const usuario = userEvent.setup()
     sesion.user = cuenta({ email_code_expires_at: null })
+    vi.mocked(authApi.requestEmailVerification).mockImplementationOnce(async () => {
+      sesion.user = cuenta()
+      return { sent: true }
+    })
     montar(<EmailVerificationRequiredPage />)
 
-    expect(screen.queryByLabelText('Código de seis dígitos')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Código de verificación')).not.toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Enviar código' }))
 
     expect(authApi.requestEmailVerification).toHaveBeenCalled()
-    expect(await screen.findByLabelText('Código de seis dígitos')).toBeVisible()
+    expect(await screen.findByLabelText('Código de verificación')).toBeVisible()
   })
 
   it('ofrece corregir el correo y cerrar sesión', async () => {
     const usuario = userEvent.setup()
     montar(<EmailVerificationRequiredPage />)
 
-    expect(screen.getByRole('button', { name: 'Cambiarlo' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Cambiar correo' })).toBeVisible()
     await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
     expect(sesion.signOut).toHaveBeenCalled()
