@@ -19,11 +19,12 @@ ambientes: ver [deployment.md](deployment.md).
 
 ## Aplicación
 
-| Variable       | Qué es                                                                       | Ejemplo                   |
-| -------------- | ---------------------------------------------------------------------------- | ------------------------- |
-| `APP_ENV`      | El ambiente, igual que `APP_ENV` en la API. **Obligatoria**                  | `local`, `uat` o `prod`   |
-| `APP_API_URL`  | Dónde está la API. Vacía en `local`: Vite la sirve por su proxy              | `https://api.pilotssh.pe` |
-| `APP_SITE_URL` | Dónde está la web. Para los enlaces de Google y la vista previa al compartir | `https://app.pilotssh.pe` |
+| Variable                | Qué es                                                                                                                                                       | Ejemplo                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| `APP_ENV`               | El ambiente, igual que `APP_ENV` en la API. **Obligatoria**                                                                                                  | `local`, `uat` o `prod`   |
+| `APP_API_URL`           | Dónde está la API. Vacía en `local`: Vite la sirve por su proxy                                                                                              | `https://api.pilotssh.pe` |
+| `APP_SITE_URL`          | Dónde está la web. Para los enlaces de Google y la vista previa al compartir                                                                                 | `https://app.pilotssh.pe` |
+| `APP_TURNSTILE_SITEKEY` | Clave pública de Cloudflare Turnstile para el registro. Obligatoria fuera de `local`; en `local`, vacía, usa la de prueba de Cloudflare, que siempre aprueba | `0x4AAAAAAA…`             |
 
 Fuera de `local`, `APP_API_URL` y `APP_SITE_URL` tienen que ser orígenes
 públicos con `https`, sin ruta: si no, el contenedor no arranca y el registro
@@ -49,6 +50,7 @@ dice cuál falla.
 | ------------------------------ | ---------------------- | ---------------------------------------- | --------------------- |
 | Dónde corre                    | Docker Swarm, con Vite | Docker Swarm                             | Docker Swarm          |
 | `APP_API_URL` · `APP_SITE_URL` | Vacías: proxy de Vite  | Públicas, con `https`                    | Públicas, con `https` |
+| Turnstile en el registro       | Clave de prueba        | Widget real                              | Widget real           |
 | Franja «Ambiente de pruebas»   | No                     | Sí                                       | No                    |
 | Google                         | —                      | `noindex`, `robots.txt` que bloquea todo | Indexa, con sitemap   |
 

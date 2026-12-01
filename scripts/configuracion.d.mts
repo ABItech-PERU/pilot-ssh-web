@@ -2,6 +2,7 @@ export interface Configuracion {
   ambiente: 'local' | 'uat' | 'prod'
   apiUrl: string
   sitioUrl: string
+  turnstileSitekey: string
 }
 
 export function readConfiguracion(
@@ -9,5 +10,5 @@ export function readConfiguracion(
 ): Configuracion
 
 export function buildConfigScript(
-  configuracion: Pick<Configuracion, 'ambiente' | 'apiUrl'>,
+  configuracion: Pick<Configuracion, 'ambiente' | 'apiUrl' | 'turnstileSitekey'>,
 ): string

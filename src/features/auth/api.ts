@@ -19,6 +19,8 @@ export interface RegistrationInput extends Credentials {
   full_name?: string
   /** Testigo de invitación: la cuenta nace dentro de ese equipo. */
   invitation?: string
+  /** Token de Turnstile; cada uno sirve para un solo intento. */
+  'cf-turnstile-response': string
 }
 
 /** Sin tokens: crea la cuenta y su espacio personal. */
