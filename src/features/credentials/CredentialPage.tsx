@@ -37,10 +37,13 @@ import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
 import { CredentialFormDialog } from '@/features/servers/CredentialFormDialog'
 import { CredentialLabelsDialog } from '@/features/servers/CredentialLabelsDialog'
 import { describeCredentialLoss } from '@/features/servers/deletion'
+import { ESTADOS_DE_LLAVE, estadoDeLlave } from '@/features/servers/key-security'
+import { KeysSheet } from '@/features/servers/KeysSheet'
 import { LabelChips } from '@/features/servers/LabelChips'
 import { LinkChips } from '@/features/servers/LinkChips'
 import { CredentialLinksSheet } from '@/features/servers/LinksSheet'
 import { buildServerPath } from '@/features/servers/paths'
+import { SecurityStatus } from '@/features/servers/SecurityStatus'
 import { Metrica } from '@/features/servers/server-parts'
 import { buildTerminalPath } from '@/features/terminal/socket'
 import { toApiError } from '@/lib/api-error'
@@ -61,6 +64,7 @@ export function CredentialPage() {
   const [enlacesAbiertos, setEnlacesAbiertos] = useState(false)
   const [etiquetasAbiertas, setEtiquetasAbiertas] = useState(false)
   const [borrando, setBorrando] = useState(false)
+  const [llavesAbiertas, setLlavesAbiertas] = useState(false)
   const { hash } = useLocation()
   const panel = useRef<HTMLElement | null>(null)
 
@@ -68,6 +72,11 @@ export function CredentialPage() {
     queryKey: credentialsApi.clavesCredencial.detalle(credentialId),
     queryFn: () => credentialsApi.fetchCredential(credentialId),
     enabled: isUuid(credentialId),
+    // Mientras rota, la ficha sigue su avance.
+    refetchInterval: (consulta) =>
+      consulta.state.data && estadoDeLlave(consulta.state.data) === 'rotando'
+        ? 2000
+        : false,
   })
 
   // #sesiones: en móvil el panel queda bajo la ficha; se desplaza hasta él
@@ -187,6 +196,7 @@ export function CredentialPage() {
         gestiona={gestiona}
         onEnlaces={() => setEnlacesAbiertos(true)}
         onEtiquetas={() => setEtiquetasAbiertas(true)}
+        onLlave={() => setLlavesAbiertas(true)}
       />
 
       <section id="sesiones" ref={panel} className="min-w-0 scroll-mt-6 space-y-4">
@@ -224,6 +234,12 @@ export function CredentialPage() {
         credential={credencial}
         open={enlacesAbiertos}
         onOpenChange={setEnlacesAbiertos}
+      />
+      <KeysSheet
+        credenciales={[credencial]}
+        servidor={credencial.server_name}
+        open={llavesAbiertas}
+        onOpenChange={setLlavesAbiertas}
       />
       <CredentialAccessSheet
         credencial={credencial}
@@ -268,13 +284,17 @@ function Ficha({
   credencial,
   onEnlaces,
   onEtiquetas,
+  onLlave,
   gestiona,
 }: {
   credencial: ServerUser
   onEnlaces: () => void
   onEtiquetas: () => void
+  onLlave: () => void
   gestiona: boolean
 }) {
+  const estadoLlave = ESTADOS_DE_LLAVE[estadoDeLlave(credencial)]
+
   const conEtiquetas = Object.keys(credencial.labels).length > 0
 
   return (
@@ -327,13 +347,28 @@ function Ficha({
             : 'No consta quién la dio de alta'}
         </span>
       </Dato>
-      <Dato etiqueta="Último cambio" className={CIERRE_DE_FICHA}>
+      <Dato
+        etiqueta="Llave SSH"
+        accion={
+          <Button variant="ghost" size="xs" onClick={onLlave}>
+            Ver
+          </Button>
+        }
+      >
+        <SecurityStatus tono={estadoLlave.tono} texto={estadoLlave.texto} />
+        <span className="text-muted-foreground block text-xs">
+          {credencial.key_rotation_due_at
+            ? `Próxima rotación ${formatRelative(credencial.key_rotation_due_at).toLowerCase()}`
+            : 'Sin rotación automática'}
+        </span>
+      </Dato>
+      <Dato etiqueta="Último cambio">
         <span title={formatDateTime(credencial.updated_at)}>
           {formatRelative(credencial.updated_at)}
         </span>
       </Dato>
       {credencial.notes && (
-        <Dato etiqueta="Notas" className="sm:col-span-2 lg:col-span-5">
+        <Dato etiqueta="Notas" className="sm:col-span-2 lg:col-span-3 xl:col-span-6">
           <p className="whitespace-pre-line">{credencial.notes}</p>
         </Dato>
       )}
@@ -341,13 +376,10 @@ function Ficha({
   )
 }
 
-/** Franja sobre la tabla, que así ocupa todo el ancho. Cinco datos por fila
- *  en escritorio, dos en tableta y uno en el celular. */
+/** Franja sobre la tabla, que así ocupa todo el ancho. Seis datos por fila
+ *  en pantalla ancha, tres en laptop, dos en tableta y uno en el celular. */
 const REJILLA_DE_FICHA =
-  'bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-5'
-
-/** El quinto dato llena su fila en tableta, sin dejar un hueco gris. */
-const CIERRE_DE_FICHA = 'sm:col-span-2 lg:col-span-1'
+  'bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6'
 
 function Dato({
   etiqueta,
@@ -447,7 +479,11 @@ function Esqueleto({ credentialId }: { credentialId: string }) {
           <LineaEsqueleto className="w-32" />
           <LineaEsqueleto texto="xs" className="w-28" />
         </Dato>
-        <Dato etiqueta="Último cambio" className={CIERRE_DE_FICHA}>
+        <Dato etiqueta="Llave SSH">
+          <LineaEsqueleto className="w-24" />
+          <LineaEsqueleto texto="xs" className="w-32" />
+        </Dato>
+        <Dato etiqueta="Último cambio">
           <LineaEsqueleto className="w-24" />
         </Dato>
       </dl>
