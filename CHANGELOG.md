@@ -15,6 +15,7 @@ Cambios notables de Pilot SSH Web, según Keep a Changelog 1.1 y SemVer 2.0.
 - Recargas de créditos con Mercado Pago.
 - Panel de plataforma para soporte, finanzas y operaciones.
 - Despliegue continuo a `uat` y publicación en `prod` con etiqueta `vX.Y.Z`.
+- Grabación de las terminales, que enciende quien administra en «Organización» y se reproduce desde el historial de sesiones.
 
 ### Cambiado
 

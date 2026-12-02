@@ -8,6 +8,7 @@ import {
   Trash2Icon,
   UserIcon,
   UsersIcon,
+  VideoIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -15,7 +16,11 @@ import { toast } from 'sonner'
 
 import { AvatarViewerDialog } from '@/components/avatar-viewer-dialog'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { SettingsRow, SettingsSection } from '@/components/settings-section'
+import {
+  SettingsRow,
+  SettingsSection,
+  SettingsSwitchRow,
+} from '@/components/settings-section'
 import { LineaEsqueleto, PageHeader } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -61,6 +66,21 @@ export function OrganizationPage() {
       toast.success('Organización eliminada.')
       setBorrando(false)
       navegar('/app/servers')
+    },
+    onError: (error) => toast.error(toApiError(error).message),
+  })
+
+  const grabar = useMutation({
+    mutationFn: (activar: boolean) =>
+      organizationsApi.updateOrganization(slug ?? '', { records_sessions: activar }),
+    onSuccess: (actualizada) => {
+      cliente.setQueryData(
+        organizationsApi.clavesOrganizacion.detalle(slug ?? ''),
+        actualizada,
+      )
+      toast.success(
+        actualizada.records_sessions ? 'Grabación activada.' : 'Grabación desactivada.',
+      )
     },
     onError: (error) => toast.error(toApiError(error).message),
   })
@@ -158,6 +178,29 @@ export function OrganizationPage() {
         </SettingsRow>
       </SettingsSection>
 
+      <SettingsSection titulo="Terminal">
+        {administra ? (
+          <SettingsSwitchRow
+            icono={VideoIcon}
+            etiqueta={GRABAR.etiqueta}
+            pista={GRABAR.pista}
+            activado={
+              grabar.isPending ? Boolean(grabar.variables) : organization.records_sessions
+            }
+            onCambiar={(activar) => grabar.mutate(activar)}
+          />
+        ) : (
+          <SettingsRow
+            icono={VideoIcon}
+            etiqueta={GRABAR.etiqueta}
+            pista={GRABAR.pista}
+            razon="Solo la cambia quien administra."
+          >
+            {organization.records_sessions ? 'Activada' : 'Desactivada'}
+          </SettingsRow>
+        )}
+      </SettingsSection>
+
       <section className="space-y-2">
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           Detalles
@@ -214,6 +257,11 @@ export function OrganizationPage() {
       />
     </div>
   )
+}
+
+const GRABAR = {
+  etiqueta: 'Grabar las terminales',
+  pista: 'Lo que muestran se guarda 90 días y lo ven quienes administran.',
 }
 
 const ETIQUETA_ROL: Record<string, string> = {
@@ -328,6 +376,13 @@ function Esqueleto() {
           {/* Largo de «Espacio de …»: en móvil baja de línea */}
           <FilaEsqueleto valor={<Skeleton className="h-5 w-48" />} />
           <FilaEsqueleto valor={<Skeleton className="h-5 w-24" />} conPista />
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <Skeleton className="h-4 w-16" />
+        <div className="rounded-lg border">
+          <FilaEsqueleto valor={<Skeleton className="h-5 w-30" />} conPista />
         </div>
       </section>
 
