@@ -184,6 +184,37 @@ export interface ServerUser {
   /** Lo que puede hacer quien pregunta con ella. `manage` solo si tambien
    *  gestiona su servidor: editarla o borrarla pide la maquina entera. */
   access_level: AccessLevel
+  /** La de la llave que generó Pilot. Vacía con contraseña o llave importada. */
+  public_key: string
+  /** Huella SHA256 de `public_key`, o null. */
+  key_fingerprint: string | null
+  key_rotated_at: string | null
+  /** Días entre rotaciones automáticas, o null si nunca rota sola. */
+  key_rotation_days: KeyRotationDays | null
+  key_rotation_due_at: string | null
+  /** Solo en la lista y el detalle de credenciales, no dentro del servidor. */
+  last_key_rotation?: KeyRotationSummary | null
+  /** Sin la llave de host fijada no se puede rotar. */
+  server_has_host_key: boolean
+}
+
+export type KeyRotationDays = 30 | 90 | 180 | 365
+export type KeyRotationStatus = 'pendiente' | 'en_curso' | 'hecha' | 'fallida'
+export type KeyRotationStep = 'generar' | 'instalar' | 'verificar' | 'retirar'
+
+export interface KeyRotationSummary {
+  id: string
+  status: KeyRotationStatus
+  step: KeyRotationStep
+  /** Por qué falló, o qué no pudo retirar una rotación hecha. */
+  error: string
+}
+
+export interface KeyRotation extends KeyRotationSummary {
+  old_fingerprint: string
+  new_fingerprint: string
+  created_at: string
+  finished_at: string | null
 }
 
 export interface Server {

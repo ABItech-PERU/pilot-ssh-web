@@ -25,6 +25,12 @@ function credencial(extra: Partial<ServerUser> = {}): ServerUser {
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     access_level: 'manage',
+    public_key: '',
+    key_fingerprint: null,
+    key_rotated_at: null,
+    key_rotation_days: null,
+    key_rotation_due_at: null,
+    server_has_host_key: true,
     ...extra,
   }
 }

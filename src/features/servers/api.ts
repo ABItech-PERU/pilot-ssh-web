@@ -5,6 +5,8 @@ import type {
   PaletteColor,
   ResourceLink,
   AuthType,
+  KeyRotation,
+  KeyRotationDays,
   Paginated,
   Server,
   ServerStats,
@@ -67,6 +69,7 @@ export interface CredentialInput {
   /** `clave: valor`. */
   labels?: Record<string, string>
   notes?: string
+  key_rotation_days?: KeyRotationDays | null
 }
 
 export async function fetchServers(filtros: FiltrosServidor) {
@@ -214,6 +217,21 @@ export async function updateCredential(id: string, input: Partial<CredentialInpu
 
 export async function deleteCredential(id: string) {
   await http.delete(`/server-users/${id}`)
+}
+
+/** La rota el worker, así que la respuesta es la rotación pendiente. */
+export async function rotateKey(credentialId: string) {
+  const { data } = await http.post<KeyRotation>(
+    `/server-users/${credentialId}/key-rotations`,
+  )
+  return data
+}
+
+export async function fetchKeyRotation(credentialId: string, rotationId: string) {
+  const { data } = await http.get<KeyRotation>(
+    `/server-users/${credentialId}/key-rotations/${rotationId}`,
+  )
+  return data
 }
 
 /** Lo que mostró la terminal, en asciicast v2; la API ya la descomprime. */

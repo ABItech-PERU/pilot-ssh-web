@@ -336,6 +336,13 @@ export const rutas: RouteObject[] = [
                         .ServerStatsTab,
                     }),
                   },
+                  {
+                    path: 'security',
+                    lazy: async () => ({
+                      Component: (await import('@/features/servers/ServerSecurityTab'))
+                        .ServerSecurityTab,
+                    }),
+                  },
                 ],
               },
               {

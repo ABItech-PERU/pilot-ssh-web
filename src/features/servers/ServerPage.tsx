@@ -27,6 +27,7 @@ import { canManage, useCurrentOrganization } from '@/features/organizations/curr
 import * as serversApi from '@/features/servers/api'
 import { LabelChips } from '@/features/servers/LabelChips'
 import { describeServerLoss } from '@/features/servers/deletion'
+import { contarPendientes } from '@/features/servers/key-security'
 import { buildServerPath, type PestanaServidor } from '@/features/servers/paths'
 import {
   AbrirTerminal,
@@ -65,6 +66,12 @@ const PESTANAS: Pestana[] = [
   },
   // Sin cuenta: no es una lista
   { etiqueta: 'Estadísticas', pestana: 'stats', cuenta: () => null },
+  // Lo que pide atención. Sin nada pendiente, sin cifra.
+  {
+    etiqueta: 'Seguridad',
+    pestana: 'security',
+    cuenta: (server) => contarPendientes(server.users, server.has_host_key) || null,
+  },
 ]
 
 /** Cada pestana es ruta hija y recibe el servidor por el Outlet: ninguna
