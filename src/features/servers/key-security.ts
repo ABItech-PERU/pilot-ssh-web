@@ -28,6 +28,15 @@ export function estadoDeLlave(credencial: ServerUser, ahora = new Date()): Estad
   return 'al-dia'
 }
 
+export function isLlaveConAtencion(credencial: ServerUser, ahora = new Date()): boolean {
+  return ESTADOS_DE_LLAVE[estadoDeLlave(credencial, ahora)].tono === 'atencion'
+}
+
+/** El verbo de la acción de una credencial, igual en menús y en el panel. */
+export function accionDeLlave(credencial: ServerUser): string {
+  return credencial.auth_type === 'password' ? 'Pasar a llave SSH' : 'Rotar llave'
+}
+
 /** La cifra de la pestaña. Dentro del servidor las credenciales no traen su
  *  última rotación, pero una automática fallida ya deja la fecha vencida. */
 export function contarPendientes(
@@ -35,9 +44,8 @@ export function contarPendientes(
   tieneLlaveDeHost: boolean,
   ahora = new Date(),
 ): number {
-  const llaves = credenciales.filter(
-    (credencial) =>
-      ESTADOS_DE_LLAVE[estadoDeLlave(credencial, ahora)].tono === 'atencion',
+  const llaves = credenciales.filter((credencial) =>
+    isLlaveConAtencion(credencial, ahora),
   ).length
   return llaves + (tieneLlaveDeHost ? 0 : 1)
 }
@@ -130,4 +138,18 @@ export function describirLlaves(credenciales: ServerUser[], ahora = new Date()):
     '1 credencial con llave SSH.',
     '{n} credenciales con llave SSH.',
   )
+}
+
+/** El aviso de un servidor, o null si nada pide atención. */
+export function mensajeDeSeguridad(
+  credenciales: ServerUser[],
+  tieneLlaveDeHost: boolean,
+  ahora = new Date(),
+): string | null {
+  if (credenciales.some((credencial) => isLlaveConAtencion(credencial, ahora))) {
+    return describirLlaves(credenciales, ahora)
+  }
+  return tieneLlaveDeHost
+    ? null
+    : 'Abra una terminal una vez para fijar la llave de host.'
 }

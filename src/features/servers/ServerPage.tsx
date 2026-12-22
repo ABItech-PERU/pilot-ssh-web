@@ -183,6 +183,7 @@ export function ServerPage() {
           etiqueta,
           cuenta: cuenta(server, accesos),
           cuentaPendiente: pestana === 'access' && acceso.isPending,
+          isAtencion: pestana === 'security',
           end: true,
         }))}
       />

@@ -9,6 +9,7 @@ import * as serversApi from '@/features/servers/api'
 import { CredentialFormDialog } from '@/features/servers/CredentialFormDialog'
 import { CredentialLabelsDialog } from '@/features/servers/CredentialLabelsDialog'
 import { describeCredentialLoss } from '@/features/servers/deletion'
+import { KeyRotationDialog } from '@/features/servers/KeyRotationDialog'
 import { CredentialLinksSheet } from '@/features/servers/LinksSheet'
 import type { AccionesDeCredencial } from '@/features/servers/server-parts'
 import { toApiError } from '@/lib/api-error'
@@ -28,6 +29,7 @@ export function useCredentialActions(server: Server): {
   const [aBorrar, setABorrar] = useState<ServerUser | null>(null)
   const [enlacesDe, setEnlacesDe] = useState<ServerUser | null>(null)
   const [etiquetasDe, setEtiquetasDe] = useState<ServerUser | null>(null)
+  const [rotando, setRotando] = useState<ServerUser | null>(null)
 
   const eliminar = useMutation({
     mutationFn: serversApi.deleteCredential,
@@ -53,6 +55,7 @@ export function useCredentialActions(server: Server): {
     onEliminarCredencial: setABorrar,
     onEnlacesCredencial: setEnlacesDe,
     onEtiquetasCredencial: setEtiquetasDe,
+    onRotarLlave: setRotando,
   }
 
   const dialogos = (
@@ -79,6 +82,13 @@ export function useCredentialActions(server: Server): {
         open={Boolean(etiquetasDe)}
         onOpenChange={(abierto) => !abierto && setEtiquetasDe(null)}
       />
+      {rotando && (
+        <KeyRotationDialog
+          credencial={rotando}
+          open
+          onOpenChange={(abierto) => !abierto && setRotando(null)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(aBorrar)}
         onOpenChange={(abierto) => !abierto && setABorrar(null)}

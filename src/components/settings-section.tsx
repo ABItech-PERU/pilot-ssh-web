@@ -77,7 +77,11 @@ export function SettingsRow({
         {Icono && <Icono className="text-muted-foreground size-4 shrink-0" />}
         <span className="min-w-0">
           <span className="block text-sm font-medium">{etiqueta}</span>
-          {pista && <span className="text-muted-foreground block text-xs">{pista}</span>}
+          {pista && (
+            <span className="text-muted-foreground block text-xs [overflow-wrap:anywhere]">
+              {pista}
+            </span>
+          )}
         </span>
       </span>
       <span className="flex min-w-0 items-center gap-3 text-sm">
@@ -135,7 +139,11 @@ export function SettingsSwitchRow({
           <label htmlFor={id} className="block cursor-pointer text-sm font-medium">
             {etiqueta}
           </label>
-          {pista && <span className="text-muted-foreground block text-xs">{pista}</span>}
+          {pista && (
+            <span className="text-muted-foreground block text-xs [overflow-wrap:anywhere]">
+              {pista}
+            </span>
+          )}
         </span>
       </span>
       <span className="flex items-center gap-3 text-sm">

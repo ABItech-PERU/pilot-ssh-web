@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { FingerprintIcon, KeyRoundIcon, TriangleAlertIcon, VideoIcon } from 'lucide-react'
+import { FingerprintIcon, KeyRoundIcon, VideoIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 
@@ -10,10 +10,12 @@ import * as organizationsApi from '@/features/organizations/api'
 import { canManage, useCurrentOrganization } from '@/features/organizations/current'
 import {
   describirLlaves,
-  ESTADOS_DE_LLAVE,
   estadoDeLlave,
+  isLlaveConAtencion,
+  mensajeDeSeguridad,
 } from '@/features/servers/key-security'
 import { KeysSheet } from '@/features/servers/KeysSheet'
+import { SecurityNotice } from '@/features/servers/SecurityNotice'
 import { SecurityStatus } from '@/features/servers/SecurityStatus'
 import type { Server } from '@/types/api'
 
@@ -43,10 +45,9 @@ export function ServerSecurityTab() {
   })
 
   const lista = credenciales.data?.results ?? server.users
-  const llavesConAtencion = lista.some(
-    (credencial) => ESTADOS_DE_LLAVE[estadoDeLlave(credencial)].tono === 'atencion',
-  )
+  const llavesConAtencion = lista.some((credencial) => isLlaveConAtencion(credencial))
   const resumenDeLlaves = describirLlaves(lista)
+  const aviso = mensajeDeSeguridad(lista, server.has_host_key)
   const administra = canManage(
     organizations.find((una) => una.slug === server.organization_slug),
   )
@@ -54,19 +55,11 @@ export function ServerSecurityTab() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      {(llavesConAtencion || !server.has_host_key) && (
-        <div className="border-warning/40 bg-warning/10 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-          <p className="flex min-w-0 items-start gap-2 text-sm">
-            <TriangleAlertIcon
-              className="text-warning mt-0.5 size-4 shrink-0"
-              aria-hidden
-            />
-            {llavesConAtencion
-              ? resumenDeLlaves
-              : 'Abra una terminal una vez para fijar la llave de host.'}
-          </p>
+      {aviso && (
+        <SecurityNotice mensaje={aviso}>
           {llavesConAtencion && (
             <Button
+              variant="outline"
               size="sm"
               className="max-sm:w-full"
               onClick={() => setLlavesAbiertas(true)}
@@ -74,7 +67,7 @@ export function ServerSecurityTab() {
               Revisar llaves
             </Button>
           )}
-        </div>
+        </SecurityNotice>
       )}
 
       <SettingsSection titulo="Controles de seguridad">

@@ -113,13 +113,13 @@ export function KeyRotationDialog({ credencial, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={cambiarApertura}>
       <FormDialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-center gap-2 sm:justify-start">
+          <DialogTitle className="flex items-center justify-center gap-2 [overflow-wrap:anywhere] sm:justify-start">
             {!rotacion && (
-              <TriangleAlertIcon className="text-warning size-5" aria-hidden />
+              <TriangleAlertIcon className="text-warning size-5 shrink-0" aria-hidden />
             )}
             {titulo}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="[overflow-wrap:anywhere]">
             {credencial.username} en {credencial.server_name}
           </DialogDescription>
         </DialogHeader>
