@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { NavLink, useLocation } from 'react-router'
 
 import { cn } from 'cn'
 
@@ -24,9 +25,24 @@ export function TabNav({
   etiqueta: string
   pestanas: Pestana[]
 }) {
+  const lista = useRef<HTMLUListElement>(null)
+  const { pathname } = useLocation()
+
+  // En el celular la barra se desplaza y la pestaña activa puede quedar fuera.
+  useEffect(() => {
+    const barra = lista.current
+    const activa = barra?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!barra || !activa) return
+
+    const inicio = activa.offsetLeft
+    const fin = inicio + activa.offsetWidth
+    if (inicio >= barra.scrollLeft && fin <= barra.scrollLeft + barra.clientWidth) return
+    barra.scrollTo({ left: inicio - (barra.clientWidth - activa.offsetWidth) / 2 })
+  }, [pathname])
+
   return (
     <nav aria-label={etiqueta} className="border-b">
-      <ul className="-mb-px flex gap-1 overflow-x-auto">
+      <ul ref={lista} className="relative -mb-px flex gap-1 overflow-x-auto">
         {pestanas.map((pestana) => (
           <li key={pestana.to}>
             <NavLink
