@@ -22,6 +22,7 @@ import { puedeGestionar } from '@/features/access/levels'
 import * as serversApi from '@/features/servers/api'
 import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
 import {
+  accionDeLlave,
   DIAS_DE_ROTACION,
   ESTADOS_DE_LLAVE,
   estadoDeLlave,
@@ -49,7 +50,7 @@ export function KeysSheet({ credenciales, servidor, open, onOpenChange }: Props)
       <SidePanelContent>
         <SidePanelHeader>
           <SheetTitle className="text-lg">Llaves SSH</SheetTitle>
-          <SheetDescription>
+          <SheetDescription className="[overflow-wrap:anywhere]">
             Pilot entra a {servidor} con estas credenciales. La llave privada nunca sale
             de Pilot.
           </SheetDescription>
@@ -177,7 +178,7 @@ function KeyRow({
           ) : (
             <RotateCwIcon />
           )}
-          {conLlave ? 'Rotar llave' : 'Pasar a llave SSH'}
+          {accionDeLlave(credencial)}
         </Button>
         {credencial.public_key && <CopiarPublica publica={credencial.public_key} />}
       </div>

@@ -10,9 +10,10 @@ import {
   TagIcon,
   TerminalIcon,
   Trash2Icon,
+  TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { cn } from 'cn'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,9 @@ import { LabelChips } from '@/features/servers/LabelChips'
 import { LinkChips } from '@/features/servers/LinkChips'
 import { buildTerminalPath } from '@/features/terminal/socket'
 import { describirEstado } from '@/features/servers/sessions'
+import { contarPendientes, isLlaveConAtencion } from '@/features/servers/key-security'
+import { KeyRotationMenuItem } from '@/features/servers/KeyRotationMenuItem'
+import { buildServerPath } from '@/features/servers/paths'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import type { Server, ServerUser, TerminalSession } from '@/types/api'
 
@@ -49,6 +53,33 @@ export function VerificadoBadge({ server }: { server: Server }) {
     >
       {server.has_host_key ? 'Verificado' : 'Sin verificar'}
     </Badge>
+  )
+}
+
+/** En linea tras el nombre, solo si algo de seguridad pide atencion. Lleva
+ *  directo a la pestana, sin entrar a la ficha a buscarla. */
+export function SecurityAlertBadge({ server }: { server: Server }) {
+  const pendientes = contarPendientes(server.users, server.has_host_key)
+  if (pendientes === 0) return null
+  const texto =
+    pendientes === 1
+      ? '1 control de seguridad pendiente'
+      : `${pendientes} controles de seguridad pendientes`
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Link
+          to={buildServerPath(server.id, 'security')}
+          aria-label={texto}
+          className="bg-warning/15 hover:bg-warning/25 focus-visible:outline-ring ml-1.5 inline-flex h-5 items-center gap-1 rounded-full px-1.5 align-middle text-xs font-medium tabular-nums focus-visible:outline-1"
+        >
+          <TriangleAlertIcon className="text-warning size-3.5" aria-hidden />
+          {pendientes}
+        </Link>
+      </TooltipTrigger>
+      <TooltipContent>{texto}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -254,6 +285,7 @@ export interface AccionesDeCredencial {
   onEliminarCredencial: (credencial: ServerUser) => void
   onEnlacesCredencial: (credencial: ServerUser) => void
   onEtiquetasCredencial: (credencial: ServerUser) => void
+  onRotarLlave: (credencial: ServerUser) => void
 }
 
 interface FilaProps {
@@ -267,7 +299,9 @@ interface FilaProps {
 /** El icono de la fila indica como se entra: una insignia de texto
  *  restaria sitio al usuario. */
 function FormaDeEntrar({ credencial }: { credencial: ServerUser }) {
-  const { icono: Icono, etiqueta } = FORMAS_DE_ENTRAR[credencial.auth_type]
+  const { icono: Icono, etiqueta: forma } = FORMAS_DE_ENTRAR[credencial.auth_type]
+  const etiqueta =
+    credencial.auth_type === 'password' ? `${forma}. Pase a llave SSH.` : forma
 
   return (
     <Tooltip>
@@ -297,6 +331,7 @@ export function FilaCredencial({
   // Enlaces plegados de partida: primero se busca la credencial
   const [enlacesAbiertos, setEnlacesAbiertos] = useState(false)
   const enlaces = credencial.links.length
+  const atencion = isLlaveConAtencion(credencial)
 
   return (
     <li className="px-5 py-3">
@@ -348,7 +383,14 @@ export function FilaCredencial({
               <MoreVerticalIcon className="size-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="max-w-72">
+            {/* Lo que toca hacer va primero */}
+            {atencion && (
+              <KeyRotationMenuItem
+                credencial={credencial}
+                onSelect={() => acciones.onRotarLlave(credencial)}
+              />
+            )}
             <DropdownMenuItem
               onSelect={() => navegar(buildCredentialPath(credencial.id))}
             >
@@ -379,6 +421,12 @@ export function FilaCredencial({
                   <PencilIcon className="size-4" />
                   Editar
                 </DropdownMenuItem>
+                {!atencion && (
+                  <KeyRotationMenuItem
+                    credencial={credencial}
+                    onSelect={() => acciones.onRotarLlave(credencial)}
+                  />
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"

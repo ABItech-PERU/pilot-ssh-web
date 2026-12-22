@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  accionDeLlave,
   contarPendientes,
   describirLlaves,
   estadoDeLlave,
+  isLlaveConAtencion,
+  mensajeDeSeguridad,
   pasosDeRotacion,
   tipoDeLlave,
 } from '@/features/servers/key-security'
@@ -160,5 +163,39 @@ describe('describirLlaves', () => {
 
   it('sin credenciales lo dice', () => {
     expect(describirLlaves([], AHORA)).toBe('Este servidor aún no tiene credenciales.')
+  })
+})
+
+describe('isLlaveConAtencion', () => {
+  it('una contraseña pide atención y una llave al día no', () => {
+    expect(isLlaveConAtencion(credencial({ auth_type: 'password' }), AHORA)).toBe(true)
+    expect(isLlaveConAtencion(credencial(), AHORA)).toBe(false)
+  })
+})
+
+describe('accionDeLlave', () => {
+  it('con contraseña ofrece pasar a llave; con llave, rotarla', () => {
+    expect(accionDeLlave(credencial({ auth_type: 'password' }))).toBe('Pasar a llave SSH')
+    expect(accionDeLlave(credencial())).toBe('Rotar llave')
+  })
+})
+
+describe('mensajeDeSeguridad', () => {
+  it('sin pendientes no hay aviso', () => {
+    expect(mensajeDeSeguridad([credencial()], true, AHORA)).toBeNull()
+  })
+
+  it('las llaves van antes que la llave de host', () => {
+    const credenciales = [credencial({ auth_type: 'password', username: 'root' })]
+
+    expect(mensajeDeSeguridad(credenciales, false, AHORA)).toBe(
+      'root entra con contraseña.',
+    )
+  })
+
+  it('sin llave de host fijada dice cómo fijarla', () => {
+    expect(mensajeDeSeguridad([credencial()], false, AHORA)).toBe(
+      'Abra una terminal una vez para fijar la llave de host.',
+    )
   })
 })

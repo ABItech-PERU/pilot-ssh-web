@@ -294,6 +294,7 @@ function Ficha({
   gestiona: boolean
 }) {
   const estadoLlave = ESTADOS_DE_LLAVE[estadoDeLlave(credencial)]
+  const conAtencion = estadoLlave.tono === 'atencion'
 
   const conEtiquetas = Object.keys(credencial.labels).length > 0
 
@@ -349,13 +350,18 @@ function Ficha({
       </Dato>
       <Dato
         etiqueta="Llave SSH"
+        isAtencion={conAtencion}
         accion={
           <Button variant="ghost" size="xs" onClick={onLlave}>
-            Ver
+            {conAtencion ? 'Revisar' : 'Ver'}
           </Button>
         }
       >
-        <SecurityStatus tono={estadoLlave.tono} texto={estadoLlave.texto} />
+        <SecurityStatus
+          className="max-w-full whitespace-normal"
+          tono={estadoLlave.tono}
+          texto={estadoLlave.texto}
+        />
         <span className="text-muted-foreground block text-xs">
           {credencial.key_rotation_due_at
             ? `Próxima rotación ${formatRelative(credencial.key_rotation_due_at).toLowerCase()}`
@@ -385,15 +391,22 @@ function Dato({
   etiqueta,
   accion,
   className = '',
+  isAtencion = false,
   children,
 }: {
   etiqueta: string
   accion?: React.ReactNode
   className?: string
+  /** Borde y fondo ámbar suaves. El fondo se mezcla con el de la tarjeta
+   *  porque la rejilla pinta sus líneas con el suyo. */
+  isAtencion?: boolean
   children: React.ReactNode
 }) {
+  const fondo = isAtencion
+    ? 'bg-[color-mix(in_oklab,var(--color-warning)_8%,var(--color-card))] shadow-[inset_3px_0_0_0_var(--color-warning)]'
+    : 'bg-card'
   return (
-    <div className={`bg-card min-w-0 p-4 ${className}`}>
+    <div className={`${fondo} min-w-0 p-4 ${className}`}>
       <div className="flex min-h-6 items-center justify-between gap-2">
         <dt className="text-muted-foreground text-[11px] tracking-[0.12em] uppercase">
           {etiqueta}

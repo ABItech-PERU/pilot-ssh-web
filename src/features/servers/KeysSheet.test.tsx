@@ -97,9 +97,7 @@ describe('KeysSheet', () => {
     montar([credencial()])
 
     await usuario.click(screen.getByRole('button', { name: 'Rotar llave' }))
-    const dialogo = await screen.findByRole('dialog', {
-      name: '¿Rotar la llave de deploy?',
-    })
+    const dialogo = await screen.findByRole('dialog', { name: '¿Rotar la llave?' })
     expect(within(dialogo).getByText('Qué pasa')).toBeVisible()
     await usuario.click(within(dialogo).getByRole('button', { name: 'Rotar llave' }))
 
@@ -115,9 +113,8 @@ describe('KeysSheet', () => {
     expect(screen.getByText('Con contraseña')).toBeVisible()
     await usuario.click(screen.getByRole('button', { name: 'Pasar a llave SSH' }))
 
-    const dialogo = await screen.findByRole('dialog', {
-      name: '¿Pasar deploy a llave SSH?',
-    })
+    const dialogo = await screen.findByRole('dialog', { name: '¿Pasar a llave SSH?' })
+    expect(within(dialogo).getByText('deploy')).toBeVisible()
     expect(
       within(dialogo).getByText(/borra la contraseña guardada en Pilot/),
     ).toBeVisible()

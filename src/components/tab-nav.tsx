@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { TriangleAlertIcon } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router'
 
 import { cn } from 'cn'
@@ -14,6 +15,8 @@ export interface Pestana {
   cuentaPendiente?: boolean
   /** La pestaña índice necesita `end`, o queda activa en todas las hijas. */
   end?: boolean
+  /** Lo contado está pendiente, y la cifra va en ámbar con su ícono. */
+  isAtencion?: boolean
 }
 
 /** Pestañas de una pantalla. Son rutas: se enlazan, se guardan y el
@@ -62,8 +65,21 @@ export function TabNav({
                 <Skeleton className="h-5 w-5 rounded-full" />
               ) : (
                 pestana.cuenta != null && (
-                  <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-0.5 text-xs tabular-nums">
-                    {pestana.cuenta}
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs tabular-nums',
+                      pestana.isAtencion
+                        ? 'bg-warning/15 text-foreground'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {pestana.isAtencion && (
+                      <TriangleAlertIcon className="text-warning size-3" aria-hidden />
+                    )}
+                    <span aria-hidden={pestana.isAtencion}>{pestana.cuenta}</span>
+                    {pestana.isAtencion && (
+                      <span className="sr-only">{`, ${pestana.cuenta} pendientes`}</span>
+                    )}
                   </span>
                 )
               )}

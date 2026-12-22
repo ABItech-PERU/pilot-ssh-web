@@ -11,6 +11,7 @@ import {
   SearchXIcon,
   ServerIcon,
   ShieldCheckIcon,
+  ShieldIcon,
   ShieldQuestionIcon,
   TagIcon,
   TerminalIcon,
@@ -47,7 +48,9 @@ import { LabelChips } from '@/features/servers/LabelChips'
 import { LinkChips } from '@/features/servers/LinkChips'
 import { ServerLinksSheet } from '@/features/servers/LinksSheet'
 import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
+import { contarPendientes } from '@/features/servers/key-security'
 import { buildServerPath } from '@/features/servers/paths'
+import { SecurityAlertBadge } from '@/features/servers/server-parts'
 import { ServerDetailSheet, type VistaFicha } from '@/features/servers/ServerDetailSheet'
 import { ServerFormDialog } from '@/features/servers/ServerFormDialog'
 import { useLabelOptions } from '@/features/servers/use-label-options'
@@ -161,13 +164,18 @@ export function ServersPage() {
       rol: 'titulo',
       ancho: '22%',
       cell: (server) => (
-        <Link
-          to={buildServerPath(server.id)}
-          className="focus-visible:outline-ring rounded font-medium hover:underline focus-visible:-outline-offset-2 focus-visible:outline-1"
-        >
-          {server.name}
+        // Las insignias siguen a la ultima palabra, y un nombre sin espacios
+        // se parte antes que desbordar la tarjeta
+        <span className="[overflow-wrap:anywhere]">
+          <Link
+            to={buildServerPath(server.id)}
+            className="focus-visible:outline-ring rounded font-medium hover:underline focus-visible:-outline-offset-2 focus-visible:outline-1"
+          >
+            {server.name}
+          </Link>
           <HostKeyBadge fijada={server.has_host_key} />
-        </Link>
+          <SecurityAlertBadge server={server} />
+        </span>
       ),
     },
     {
@@ -254,6 +262,7 @@ export function ServersPage() {
             server={server}
             onVer={() => abrirFicha(server)}
             onDetalle={() => navegar(buildServerPath(server.id))}
+            onSeguridad={() => navegar(buildServerPath(server.id, 'security'))}
             onCredenciales={() => abrirFicha(server, 'credenciales')}
             onEnlaces={() => setEnlacesDe(server)}
             onCompartir={() => setACompartir(server)}
@@ -530,6 +539,7 @@ interface MenuProps {
   server: Server
   onVer: () => void
   onDetalle: () => void
+  onSeguridad: () => void
   onCredenciales: () => void
   onEnlaces: () => void
   onCompartir: () => void
@@ -546,6 +556,7 @@ function MenuDeFila({
   server,
   onVer,
   onDetalle,
+  onSeguridad,
   onCredenciales,
   onEnlaces,
   onCompartir,
@@ -555,6 +566,7 @@ function MenuDeFila({
   onDelete,
 }: MenuProps) {
   const sinCredencial = server.users.length === 0
+  const pendientes = contarPendientes(server.users, server.has_host_key)
   // Cambios solo para quien gestiona la maquina; si no, darian 403
   const gestiona = puedeGestionar(server)
   const { etiqueta: accesos, icono: IconoDeAccesos } = accionDeAcceso(puedeRepartir)
@@ -587,6 +599,16 @@ function MenuDeFila({
         <DropdownMenuItem onSelect={onCredenciales}>
           <KeyRoundIcon className="size-4" />
           Credenciales
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onSeguridad}>
+          <ShieldIcon className={cn('size-4', pendientes > 0 && 'text-warning')} />
+          Seguridad
+          {pendientes > 0 && (
+            <span className="bg-warning/15 ml-auto rounded-full px-1.5 text-xs tabular-nums">
+              {pendientes}
+              <span className="sr-only"> pendientes</span>
+            </span>
+          )}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onEnlaces}>
           <LinkIcon className="size-4" />

@@ -44,6 +44,9 @@ import * as serversApi from '@/features/servers/api'
 import { toApiError } from '@/lib/api-error'
 import { buildCredentialPath } from '@/features/credentials/paths'
 import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
+import { isLlaveConAtencion } from '@/features/servers/key-security'
+import { KeyRotationDialog } from '@/features/servers/KeyRotationDialog'
+import { KeyRotationMenuItem } from '@/features/servers/KeyRotationMenuItem'
 import { LabelChips } from '@/features/servers/LabelChips'
 import { useLabelOptions } from '@/features/servers/use-label-options'
 import { useServerOptions } from '@/features/servers/use-server-options'
@@ -83,6 +86,7 @@ export function CredentialsPage() {
   const [compartiendo, setCompartiendo] = useState<ServerUser | null>(null)
   const [etiquetasDe, setEtiquetasDe] = useState<ServerUser | null>(null)
   const [aBorrar, setABorrar] = useState<ServerUser | null>(null)
+  const [rotando, setRotando] = useState<ServerUser | null>(null)
   const cliente = useQueryClient()
   const puedeRepartir = canManage(organization)
   const { etiqueta: accesos, icono: IconoDeAccesos } = accionDeAcceso(puedeRepartir)
@@ -287,7 +291,14 @@ export function CredentialsPage() {
                 <MoreVerticalIcon className="size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="max-w-72">
+              {/* Lo que toca hacer va primero */}
+              {isLlaveConAtencion(credencial) && (
+                <KeyRotationMenuItem
+                  credencial={credencial}
+                  onSelect={() => setRotando(credencial)}
+                />
+              )}
               <DropdownMenuItem
                 onSelect={() => navegar(buildCredentialPath(credencial.id))}
               >
@@ -319,6 +330,12 @@ export function CredentialsPage() {
                     <PencilIcon className="size-4" />
                     Editar
                   </DropdownMenuItem>
+                  {!isLlaveConAtencion(credencial) && (
+                    <KeyRotationMenuItem
+                      credencial={credencial}
+                      onSelect={() => setRotando(credencial)}
+                    />
+                  )}
                 </>
               )}
               <DropdownMenuSeparator />
@@ -481,6 +498,13 @@ export function CredentialsPage() {
         puedeRepartir={puedeRepartir}
       />
 
+      {rotando && (
+        <KeyRotationDialog
+          credencial={rotando}
+          open
+          onOpenChange={(abierto) => !abierto && setRotando(null)}
+        />
+      )}
       <ConfirmDialog
         open={aBorrar !== null}
         onOpenChange={(abierto) => !abierto && setABorrar(null)}

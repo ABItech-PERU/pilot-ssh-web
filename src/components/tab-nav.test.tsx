@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -61,5 +61,22 @@ describe('TabNav', () => {
     montar('/s/stats')
 
     expect(desplazar).not.toHaveBeenCalled()
+  })
+})
+
+describe('TabNav, cuenta con atención', () => {
+  it('dice que lo contado está pendiente', () => {
+    render(
+      <MemoryRouter initialEntries={['/s']}>
+        <TabNav
+          etiqueta="Secciones"
+          pestanas={[
+            { to: '/s/security', etiqueta: 'Seguridad', cuenta: 2, isAtencion: true },
+          ]}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Seguridad, 2 pendientes' })).toBeVisible()
   })
 })
