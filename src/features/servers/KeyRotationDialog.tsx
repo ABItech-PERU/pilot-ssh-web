@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import * as serversApi from '@/features/servers/api'
+import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
 import {
   isRotacionTerminada,
   pasosDeRotacion,
@@ -97,12 +98,13 @@ export function KeyRotationDialog({ credencial, open, onOpenChange }: Props) {
     pedir.mutate()
   }
 
+  const IconoDeForma = FORMAS_DE_ENTRAR[credencial.auth_type].icono
   const pasos = pasosDeRotacion(rotacion)
   const enCurso = pasos.find((paso) => paso.estado === 'en-curso')
   const titulo = !rotacion
     ? pasaALlave
-      ? `¿Pasar ${credencial.username} a llave SSH?`
-      : `¿Rotar la llave de ${credencial.username}?`
+      ? '¿Pasar a llave SSH?'
+      : '¿Rotar la llave?'
     : rotacion.status === 'hecha'
       ? 'Llave rotada'
       : rotacion.status === 'fallida'
@@ -112,17 +114,39 @@ export function KeyRotationDialog({ credencial, open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={cambiarApertura}>
       <FormDialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center justify-center gap-2 [overflow-wrap:anywhere] sm:justify-start">
+        {/* Título fijo y corto. Los nombres van aparte, en una línea cada uno */}
+        <DialogHeader className="text-left">
+          <DialogTitle className="flex items-center gap-2">
             {!rotacion && (
               <TriangleAlertIcon className="text-warning size-5 shrink-0" aria-hidden />
             )}
             {titulo}
           </DialogTitle>
-          <DialogDescription className="[overflow-wrap:anywhere]">
+          <DialogDescription className="sr-only">
             {credencial.username} en {credencial.server_name}
           </DialogDescription>
         </DialogHeader>
+
+        <div
+          aria-hidden
+          className="bg-muted/40 flex min-w-0 items-center gap-3 rounded-md border px-3 py-2"
+        >
+          <IconoDeForma className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          <span className="min-w-0">
+            <span
+              className="font-machine text-foreground block truncate text-sm"
+              title={credencial.username}
+            >
+              {credencial.username}
+            </span>
+            <span
+              className="text-muted-foreground block truncate text-xs"
+              title={credencial.server_name}
+            >
+              en {credencial.server_name}
+            </span>
+          </span>
+        </div>
 
         {rotacion ? (
           <div className="space-y-4">
