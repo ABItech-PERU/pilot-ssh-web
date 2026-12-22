@@ -57,11 +57,11 @@
 
 ## Requisitos
 
-| Herramienta                                                    | Versión                         |
-| -------------------------------------------------------------- | ------------------------------- |
-| Docker Desktop, con Swarm activo                               | Docker Engine 29                |
-| Git Bash                                                       | la incluida en Git para Windows |
-| [Pilot SSH API](https://github.com/ABItech-PERU/pilot-ssh-api) | en ejecución local              |
+| Herramienta                                                    | Versión                                       |
+| -------------------------------------------------------------- | --------------------------------------------- |
+| Docker Desktop, con Swarm activo                               | Docker Engine 29                              |
+| Una terminal bash                                              | Ubuntu en WSL, o Git Bash de Git para Windows |
+| [Pilot SSH API](https://github.com/ABItech-PERU/pilot-ssh-api) | en ejecución local                            |
 
 La imagen incluye Node 26.13, React 19, TypeScript 6, Vite 8 y Tailwind 4,
 por lo que no es necesario instalarlos en el equipo.
