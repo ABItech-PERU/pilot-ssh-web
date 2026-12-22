@@ -36,11 +36,11 @@ import { useCurrentOrganization } from '@/features/organizations/current'
 import { useServerOptions } from '@/features/servers/use-server-options'
 import { puedeGestionar } from '@/features/access/levels'
 import { applyFieldErrors } from '@/lib/form'
-import type { Server, ServerUser } from '@/types/api'
+import type { AuthType, Server, ServerUser } from '@/types/api'
 
-/** Secreto obligatorio en el alta; en edicion, vacio conserva el actual.
- *  Desde Credenciales, sin servidor de partida, hay que elegirlo. */
-function buildEsquema(esEdicion: boolean, pideServidor: boolean) {
+/** Secreto obligatorio en el alta y al cambiar la forma de entrar; si no,
+ *  vacío conserva el actual. Sin servidor de partida, hay que elegirlo. */
+function buildEsquema(tipoActual: AuthType | null, pideServidor: boolean) {
   return z
     .object({
       server: z.string(),
@@ -61,7 +61,7 @@ function buildEsquema(esEdicion: boolean, pideServidor: boolean) {
           message: 'Seleccione el servidor.',
         })
       }
-      if (esEdicion) return
+      if (valores.auth_type === tipoActual) return
       if (valores.auth_type === 'password' && !valores.password) {
         contexto.addIssue({
           code: 'custom',
@@ -146,8 +146,8 @@ export function CredentialFormDialog({
   const { servidores } = useServerOptions(open && pideServidor)
   const { slug } = useCurrentOrganization()
   const resolver = useMemo(
-    () => zodResolver(buildEsquema(esEdicion, pideServidor)),
-    [esEdicion, pideServidor],
+    () => zodResolver(buildEsquema(credential?.auth_type ?? null, pideServidor)),
+    [credential?.auth_type, pideServidor],
   )
 
   const formulario = useForm<Formulario, unknown, Validado>({
@@ -165,6 +165,7 @@ export function CredentialFormDialog({
   } = formulario
 
   const tipo = watch('auth_type')
+  const conservaSecreto = esEdicion && tipo === credential?.auth_type
 
   useEffect(() => {
     if (!open) return
@@ -359,9 +360,11 @@ export function CredentialFormDialog({
                   <FieldError message={errors.password.message} />
                 ) : (
                   <p id="pista-contrasena" className="text-muted-foreground text-xs">
-                    {esEdicion
+                    {conservaSecreto
                       ? 'Déjela vacía para conservar la actual.'
-                      : 'Se guarda protegida y no se vuelve a mostrar.'}
+                      : credential?.public_key
+                        ? 'Al guardar, Pilot quitará su llave del servidor.'
+                        : 'Se guarda protegida y no se vuelve a mostrar.'}
                   </p>
                 )}
               </div>
@@ -382,7 +385,7 @@ export function CredentialFormDialog({
                   <FieldError message={errors.private_key.message} />
                 ) : (
                   <p id="pista-llave" className="text-muted-foreground text-xs">
-                    {esEdicion
+                    {conservaSecreto
                       ? 'Déjela vacía para conservar la actual.'
                       : 'Pegue el archivo completo.'}
                   </p>
