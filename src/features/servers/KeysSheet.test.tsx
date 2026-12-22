@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { TooltipProvider } from '@/components/ui/tooltip'
 import * as serversApi from '@/features/servers/api'
 import { KeysSheet } from '@/features/servers/KeysSheet'
 import type { KeyRotation, ServerUser } from '@/types/api'
@@ -64,12 +65,14 @@ function rotacion(cambios: Partial<KeyRotation> = {}): KeyRotation {
 function montar(credenciales: ServerUser[]) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <KeysSheet
-        credenciales={credenciales}
-        servidor="web-1"
-        open
-        onOpenChange={() => {}}
-      />
+      <TooltipProvider>
+        <KeysSheet
+          credenciales={credenciales}
+          servidor="web-1"
+          open
+          onOpenChange={() => {}}
+        />
+      </TooltipProvider>
     </QueryClientProvider>,
   )
 }
@@ -86,6 +89,24 @@ describe('KeysSheet', () => {
     expect(screen.getByText('SHA256:k2PqAnterior')).toBeVisible()
     expect(screen.getByText('Sin rotación automática')).toBeVisible()
     expect(screen.getByText('Al día')).toBeVisible()
+  })
+
+  it('muestra la huella entera y la copia', async () => {
+    const usuario = userEvent.setup()
+    const huella = 'SHA256:1/j3eyqI+qdGsQXFDpXfrHfSCkLargaDeVerdad0123456789'
+    montar([credencial({ key_fingerprint: huella })])
+
+    expect(screen.getByText(huella)).not.toHaveClass('truncate')
+    await usuario.click(screen.getByRole('button', { name: 'Copiar huella' }))
+
+    expect(await navigator.clipboard.readText()).toBe(huella)
+  })
+
+  it('explica cómo se comporta la rotación', () => {
+    montar([credencial()])
+
+    expect(screen.getByText(/la llave anterior sigue funcionando/)).toBeVisible()
+    expect(screen.getByText(/La llave privada nunca sale de Pilot/)).toBeVisible()
   })
 
   it('confirma qué pasa y muestra la rotación terminada', async () => {
@@ -111,9 +132,10 @@ describe('KeysSheet', () => {
     montar([credencial({ auth_type: 'password', public_key: '', key_fingerprint: null })])
 
     expect(screen.getByText('Con contraseña')).toBeVisible()
-    await usuario.click(screen.getByRole('button', { name: 'Pasar a llave SSH' }))
+    expect(screen.getByText(/Con llave SSH, Pilot puede rotarla sola/)).toBeVisible()
+    await usuario.click(screen.getByRole('button', { name: 'Usar llave SSH' }))
 
-    const dialogo = await screen.findByRole('dialog', { name: '¿Pasar a llave SSH?' })
+    const dialogo = await screen.findByRole('dialog', { name: '¿Usar llave SSH?' })
     expect(within(dialogo).getByText('deploy')).toBeVisible()
     expect(
       within(dialogo).getByText(/borra la contraseña guardada en Pilot/),

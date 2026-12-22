@@ -34,7 +34,7 @@ export function isLlaveConAtencion(credencial: ServerUser, ahora = new Date()): 
 
 /** El verbo de la acción de una credencial, igual en menús y en el panel. */
 export function accionDeLlave(credencial: ServerUser): string {
-  return credencial.auth_type === 'password' ? 'Pasar a llave SSH' : 'Rotar llave'
+  return credencial.auth_type === 'password' ? 'Usar llave SSH' : 'Rotar llave'
 }
 
 /** La cifra de la pestaña. Dentro del servidor las credenciales no traen su

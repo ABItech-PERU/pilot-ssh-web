@@ -23,6 +23,7 @@ import {
 import * as serversApi from '@/features/servers/api'
 import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
 import {
+  accionDeLlave,
   isRotacionTerminada,
   pasosDeRotacion,
   type EstadoDePaso,
@@ -103,7 +104,7 @@ export function KeyRotationDialog({ credencial, open, onOpenChange }: Props) {
   const enCurso = pasos.find((paso) => paso.estado === 'en-curso')
   const titulo = !rotacion
     ? pasaALlave
-      ? '¿Pasar a llave SSH?'
+      ? '¿Usar llave SSH?'
       : '¿Rotar la llave?'
     : rotacion.status === 'hecha'
       ? 'Llave rotada'
@@ -237,7 +238,7 @@ export function KeyRotationDialog({ credencial, open, onOpenChange }: Props) {
             <>
               <Button onClick={() => pedir.mutate()} disabled={pedir.isPending}>
                 {pedir.isPending && <Loader2Icon className="animate-spin" />}
-                {pasaALlave ? 'Pasar a llave SSH' : 'Rotar llave'}
+                {accionDeLlave(credencial)}
               </Button>
               <Button variant="outline" onClick={() => cambiarApertura(false)}>
                 Cancelar

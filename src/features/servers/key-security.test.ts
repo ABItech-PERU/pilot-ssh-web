@@ -175,7 +175,7 @@ describe('isLlaveConAtencion', () => {
 
 describe('accionDeLlave', () => {
   it('con contraseña ofrece pasar a llave; con llave, rotarla', () => {
-    expect(accionDeLlave(credencial({ auth_type: 'password' }))).toBe('Pasar a llave SSH')
+    expect(accionDeLlave(credencial({ auth_type: 'password' }))).toBe('Usar llave SSH')
     expect(accionDeLlave(credencial())).toBe('Rotar llave')
   })
 })

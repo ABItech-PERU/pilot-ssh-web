@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Sheet, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { puedeGestionar } from '@/features/access/levels'
 import * as serversApi from '@/features/servers/api'
 import { FORMAS_DE_ENTRAR } from '@/features/servers/auth-type'
@@ -51,12 +52,11 @@ export function KeysSheet({ credenciales, servidor, open, onOpenChange }: Props)
         <SidePanelHeader>
           <SheetTitle className="text-lg">Llaves SSH</SheetTitle>
           <SheetDescription className="[overflow-wrap:anywhere]">
-            Pilot entra a {servidor} con estas credenciales. La llave privada nunca sale
-            de Pilot.
+            Pilot entra a {servidor} con estas credenciales.
           </SheetDescription>
         </SidePanelHeader>
 
-        <SidePanelBody>
+        <SidePanelBody className="flex flex-col">
           {credenciales.length === 0 ? (
             <p className="text-muted-foreground p-5 text-sm">
               Este servidor aún no tiene credenciales.
@@ -72,6 +72,7 @@ export function KeysSheet({ credenciales, servidor, open, onOpenChange }: Props)
               ))}
             </ul>
           )}
+          <SobreLaRotacion />
         </SidePanelBody>
 
         <SidePanelFooter />
@@ -122,16 +123,6 @@ function KeyRow({
       {conLlave ? (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
           <Fila etiqueta="Tipo">{tipoDeLlave(credencial.public_key) ?? 'Importada'}</Fila>
-          {credencial.key_fingerprint && (
-            <Fila etiqueta="Huella">
-              <span
-                className="font-machine block truncate"
-                title={credencial.key_fingerprint}
-              >
-                {credencial.key_fingerprint}
-              </span>
-            </Fila>
-          )}
           <Fila etiqueta="Rotada">
             {credencial.key_rotated_at ? (
               <span title={formatDate(credencial.key_rotated_at)}>
@@ -151,9 +142,15 @@ function KeyRow({
             )}
           </Fila>
         </dl>
-      ) : (
+      ) : null}
+
+      {conLlave && credencial.key_fingerprint && (
+        <Huella huella={credencial.key_fingerprint} />
+      )}
+
+      {!conLlave && (
         <p className="text-muted-foreground text-sm">
-          Autenticación por llave, con rotación automática.
+          Con llave SSH, Pilot puede rotarla sola.
         </p>
       )}
 
@@ -237,28 +234,83 @@ function RotacionAutomatica({ credencial }: { credencial: ServerUser }) {
   )
 }
 
-function CopiarPublica({ publica }: { publica: string }) {
-  const [copiada, setCopiada] = useState(false)
+/** Copia al portapapeles y marca «copiado» un momento. */
+function useCopiar(): [boolean, (valor: string) => Promise<void>] {
+  const [copiado, setCopiado] = useState(false)
 
-  const copiar = async () => {
+  const copiar = async (valor: string) => {
     try {
-      await navigator.clipboard.writeText(publica)
-      setCopiada(true)
-      window.setTimeout(() => setCopiada(false), 1600)
+      await navigator.clipboard.writeText(valor)
+      setCopiado(true)
+      window.setTimeout(() => setCopiado(false), 1600)
     } catch {
-      toast.error('No se pudo copiar. Seleccione la llave a mano.')
+      toast.error('No se pudo copiar. Selecciónelo a mano.')
     }
   }
+
+  return [copiado, copiar]
+}
+
+/** La huella entera, partida en líneas, para cotejarla con el servidor. */
+function Huella({ huella }: { huella: string }) {
+  const [copiada, copiar] = useCopiar()
+  const etiqueta = copiada ? 'Copiada' : 'Copiar huella'
+
+  return (
+    <div className="space-y-1.5 text-sm">
+      <p className="text-muted-foreground">Huella</p>
+      <div className="bg-muted/40 flex items-start gap-2 rounded-md border py-2 pr-1.5 pl-3">
+        <span className="font-machine min-w-0 flex-1 py-0.5 text-xs leading-5 break-all">
+          {huella}
+        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7 shrink-0 max-sm:size-9"
+              aria-label={etiqueta}
+              onClick={() => copiar(huella)}
+            >
+              {copiada ? <CheckIcon className="text-success" /> : <CopyIcon />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{etiqueta}</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  )
+}
+
+function CopiarPublica({ publica }: { publica: string }) {
+  const [copiada, copiar] = useCopiar()
 
   return (
     <Button
       variant="ghost"
       size="sm"
       className="max-sm:h-11 max-sm:w-full"
-      onClick={copiar}
+      onClick={() => copiar(publica)}
     >
       {copiada ? <CheckIcon className="text-success" /> : <CopyIcon />}
       {copiada ? 'Copiada' : 'Copiar llave pública'}
     </Button>
+  )
+}
+
+/** Lo que conviene saber antes de rotar. Queda al pie si sobra espacio. */
+function SobreLaRotacion() {
+  return (
+    <section className="bg-muted/30 mt-auto space-y-2 border-t p-5 text-sm">
+      <h3 className="font-medium">Sobre la rotación</h3>
+      <ul className="text-muted-foreground list-disc space-y-1.5 pl-4">
+        <li>Al vencer el plazo, Pilot rota la llave de madrugada, hora de Lima.</li>
+        <li>
+          Si una rotación falla, la llave anterior sigue funcionando y se avisa a los
+          administradores.
+        </li>
+        <li>La llave privada nunca sale de Pilot.</li>
+      </ul>
+    </section>
   )
 }
