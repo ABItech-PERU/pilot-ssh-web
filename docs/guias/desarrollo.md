@@ -6,11 +6,11 @@ archivo, la página se actualiza sola.
 
 ## Antes de empezar
 
-| Necesita                                        | Cómo comprobarlo                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Docker Desktop** instalado y abierto          | El ícono de la ballena está en la bandeja de Windows                                                   |
-| **Una terminal bash**: Ubuntu en WSL o Git Bash | En VS Code: _Terminal → New Terminal_, flecha **▾** → **Ubuntu (WSL)** o **Git Bash**                  |
-| **La API de desarrollo levantada**              | http://127.0.0.1:8000/api/site responde. Si no, siga [su guía](../../pilot-ssh-api/docs/desarrollo.md) |
+| Necesita                                        | Cómo comprobarlo                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Docker Desktop** instalado y abierto          | El ícono de la ballena está en la bandeja de Windows                                                            |
+| **Una terminal bash**: Ubuntu en WSL o Git Bash | En VS Code: _Terminal → New Terminal_, flecha **▾** → **Ubuntu (WSL)** o **Git Bash**                           |
+| **La API de desarrollo levantada**              | http://127.0.0.1:8000/api/site responde. Si no, siga [su guía](../../../pilot-ssh-api/docs/guias/desarrollo.md) |
 
 > **Dónde:** todos los comandos de esta guía se escriben en esa terminal, dentro de
 > la carpeta donde clonó la web. Al abrir la terminal, entre en ella:
@@ -72,14 +72,14 @@ docker stack rm pilotssh_web_local
 
 ## Si algo falla
 
-| Ve esto                                         | Haga esto                                                                                    |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `this node is not a swarm manager`              | Falta `docker swarm init`: vea el paso 1 de la guía de la API                                |
-| `port is already allocated`                     | Otro programa usa el puerto `5190`: ciérrelo                                                 |
-| «No pudimos conectar con el servidor» en la web | La API de desarrollo no está levantada                                                       |
-| «Tu sesión expiró» nada más entrar              | Vuelva a entrar; si sigue, borre la cookie `pilotssh_refresh` del navegador                  |
-| La página sale en blanco                        | Mire la consola del navegador (F12), no la terminal                                          |
-| `Refused to load …` en la consola               | La CSP no permite ese dominio: vea [arquitectura.md](arquitectura.md#cabeceras-de-seguridad) |
+| Ve esto                                         | Haga esto                                                                                                   |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `this node is not a swarm manager`              | Falta `docker swarm init`: vea el paso 1 de la guía de la API                                               |
+| `port is already allocated`                     | Otro programa usa el puerto `5190`: ciérrelo                                                                |
+| «No pudimos conectar con el servidor» en la web | La API de desarrollo no está levantada                                                                      |
+| «Tu sesión expiró» nada más entrar              | Vuelva a entrar; si sigue, borre la cookie `pilotssh_refresh` del navegador                                 |
+| La página sale en blanco                        | Mire la consola del navegador (F12), no la terminal                                                         |
+| `Refused to load …` en la consola               | La CSP no permite ese dominio: vea [arquitectura.md](../explicacion/arquitectura.md#cabeceras-de-seguridad) |
 
 <details>
 <summary><strong>Extra: generar las páginas prerenderizadas, como en producción</strong></summary>

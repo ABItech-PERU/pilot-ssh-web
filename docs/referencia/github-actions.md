@@ -2,8 +2,8 @@
 
 Cómo llega un cambio de la web a `uat` y a `prod`, qué corre cada workflow y qué
 hay que configurar. Es el mismo flujo que la API; la decisión está en su
-[ADR 0001](../../pilot-ssh-api/docs/decisiones/0001-ramas-y-despliegue.md) y
-los detalles comunes, en su [guía](../../pilot-ssh-api/docs/github-actions.md).
+[ADR 0001](../../../pilot-ssh-api/docs/decisiones/0001-ramas-y-despliegue.md) y
+los detalles comunes, en su [guía](../../../pilot-ssh-api/docs/referencia/github-actions.md).
 
 ## Flujo de un cambio
 
@@ -56,7 +56,7 @@ a la última de cada ambiente. La huella va en `/version.txt`.
    dirección de la espera es `WEB_URL`, la de la web, sin `/` al final.
 
 Dokploy se instala con la guía de la API,
-[Con Dokploy](../../pilot-ssh-api/docs/github-actions.md#con-dokploy), después
+[Con Dokploy](../../../pilot-ssh-api/docs/referencia/github-actions.md#con-dokploy), después
 de la API y con estas diferencias:
 
 - Servicio `pilot-ssh-web-uat` (o `-prod`), repositorio

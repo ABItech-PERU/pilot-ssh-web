@@ -12,7 +12,7 @@ de su ejemplo. El de cada servidor ya trae su puerto y sus dominios:
 
 **Se leen al arrancar, no al compilar.** En desarrollo las lee Vite; en `uat`
 y `prod`, el arranque del contenedor. Por eso una sola imagen sirve a todos los
-ambientes: ver [deployment.md](deployment.md).
+ambientes: ver [deployment.md](../guias/deployment.md).
 
 `APP_ENV` y `APP_API_URL` van a `/config.js`, que descarga el navegador:
 **nunca** una clave ni un secreto.
@@ -61,4 +61,4 @@ dice cuál falla.
 
 `npm run prerender` (`node --env-file=.env scripts/prerender.mjs`) solo hace
 falta para ver las páginas prerenderizadas en local. Pide `APP_SITE_URL` y una
-API alcanzable: ver [desarrollo.md](desarrollo.md).
+API alcanzable: ver [desarrollo.md](../guias/desarrollo.md).

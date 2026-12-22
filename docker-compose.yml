@@ -1,6 +1,6 @@
 # Pilot SSH, web, en Docker Swarm: dos copias que se relevan sin corte
 #   sh deploy/docker/desplegar.sh
-# Guia: docs/deployment.md
+# Guia: docs/guias/deployment.md
 
 services:
   app:
