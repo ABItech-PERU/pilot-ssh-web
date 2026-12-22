@@ -3,16 +3,16 @@
 Cómo instalar la web en un servidor para `uat` (pruebas) y `prod`
 (producción). Hay dos copias que se relevan sin corte, y la misma imagen
 sirve a los dos ambientes: al arrancar lee su `.env`. Una vez instalada,
-GitHub despliega solo: vea [GitHub Actions](github-actions.md).
+GitHub despliega solo: vea [GitHub Actions](../referencia/github-actions.md).
 
 ## Antes de empezar
 
-| Necesita                                                                                       | Para qué                                                               |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **La API del mismo ambiente ya instalada** ([su guía](../../pilot-ssh-api/docs/deployment.md)) | La web lee de ella el contacto y los precios al arrancar               |
-| En el `.env` de esa API, `SECURITY_CORS_ORIGINS` y `APP_WEB_URL` con la dirección de la web    | Sin ellos, el navegador bloquea las llamadas y los correos enlazan mal |
-| El dominio de la web apuntando al servidor (registro `A`)                                      | Por ejemplo `uat-pilotssh.abitech.com.pe`                              |
-| La web y la API en el mismo dominio registrable                                                | Como `uat-pilotssh.abitech.com.pe` y `uat-api-pilotssh.abitech.com.pe`. Si no, el navegador no manda la cookie de la sesión |
+| Necesita                                                                                                | Para qué                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **La API del mismo ambiente ya instalada** ([su guía](../../../pilot-ssh-api/docs/guias/deployment.md)) | La web lee de ella el contacto y los precios al arrancar                                                                    |
+| En el `.env` de esa API, `SECURITY_CORS_ORIGINS` y `APP_WEB_URL` con la dirección de la web             | Sin ellos, el navegador bloquea las llamadas y los correos enlazan mal                                                      |
+| El dominio de la web apuntando al servidor (registro `A`)                                               | Por ejemplo `uat-pilotssh.abitech.com.pe`                                                                                   |
+| La web y la API en el mismo dominio registrable                                                         | Como `uat-pilotssh.abitech.com.pe` y `uat-api-pilotssh.abitech.com.pe`. Si no, el navegador no manda la cookie de la sesión |
 
 > **Dónde:** todos los comandos de esta guía se escriben **en el servidor**. Desde
 > su PC, conéctese así:
@@ -52,7 +52,7 @@ cp .env.uat.example .env
 
 En `prod`, `cp .env.prod.example .env`. El ejemplo ya trae el ambiente, los
 dominios, la etiqueta de imagen y el puerto: revise los dominios
-([qué es cada variable](entorno.md)).
+([qué es cada variable](../referencia/entorno.md)).
 
 **1.3 Levantar**
 
@@ -87,11 +87,11 @@ Las versiones nuevas las despliega GitHub solo.
 
 **Desplegar a mano** · en el servidor, dentro de la carpeta del ambiente:
 
-| Quiero…                       | Comando                                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Desplegar la última versión   | `git pull && sh deploy/docker/desplegar.sh`                                                                                          |
-| Aplicar un cambio del `.env`  | `sh deploy/docker/desplegar.sh`                                                                                                      |
-| Volver a una versión anterior | `IMAGE_TAG=arbol-<huella> sh deploy/docker/desplegar.sh`, o desde GitHub ([github-actions.md](github-actions.md#flujo-de-un-cambio)) |
+| Quiero…                       | Comando                                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Desplegar la última versión   | `git pull && sh deploy/docker/desplegar.sh`                                                                                                        |
+| Aplicar un cambio del `.env`  | `sh deploy/docker/desplegar.sh`                                                                                                                    |
+| Volver a una versión anterior | `IMAGE_TAG=arbol-<huella> sh deploy/docker/desplegar.sh`, o desde GitHub ([github-actions.md](../referencia/github-actions.md#flujo-de-un-cambio)) |
 
 Con un panel de despliegue, use su botón de desplegar; para volver a una
 versión, cambie `IMAGE_TAG` en su configuración.

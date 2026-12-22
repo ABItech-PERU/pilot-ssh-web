@@ -57,11 +57,11 @@
 
 ## Requisitos
 
-| Herramienta                                                    | Versión                         |
-| -------------------------------------------------------------- | ------------------------------- |
-| Docker Desktop, con Swarm activo                               | Docker Engine 29                |
-| Git Bash                                                       | la incluida en Git para Windows |
-| [Pilot SSH API](https://github.com/ABItech-PERU/pilot-ssh-api) | en ejecución local              |
+| Herramienta                                                    | Versión                                       |
+| -------------------------------------------------------------- | --------------------------------------------- |
+| Docker Desktop, con Swarm activo                               | Docker Engine 29                              |
+| Una terminal bash                                              | Ubuntu en WSL, o Git Bash de Git para Windows |
+| [Pilot SSH API](https://github.com/ABItech-PERU/pilot-ssh-api) | en ejecución local                            |
 
 La imagen incluye Node 26.13, React 19, TypeScript 6, Vite 8 y Tailwind 4,
 por lo que no es necesario instalarlos en el equipo.
@@ -74,7 +74,7 @@ sh deploy/docker/desplegar.sh
 ```
 
 La web se publica en `http://localhost:5190`. La guía detallada se
-encuentra en [docs/desarrollo.md](docs/desarrollo.md).
+encuentra en [docs/guias/desarrollo.md](docs/guias/desarrollo.md).
 
 ## Uso
 
@@ -96,14 +96,14 @@ su propio `.env`.
 
 ## Documentación
 
-| Quiero…                                         | Documento                                   |
-| ----------------------------------------------- | ------------------------------------------- |
-| Programar en mi equipo                          | [desarrollo.md](docs/desarrollo.md)         |
-| Instalarla en un servidor                       | [deployment.md](docs/deployment.md)         |
-| Configurar el despliegue automático             | [github-actions.md](docs/github-actions.md) |
-| Saber qué va en el `.env`                       | [entorno.md](docs/entorno.md)               |
-| Entender rutas, prerenderizado, SEO y cabeceras | [arquitectura.md](docs/arquitectura.md)     |
-| Usar o regenerar la marca                       | [marca.md](docs/marca.md)                   |
+| Quiero…                                         | Documento                                              |
+| ----------------------------------------------- | ------------------------------------------------------ |
+| Programar en mi equipo                          | [desarrollo.md](docs/guias/desarrollo.md)              |
+| Instalarla en un servidor                       | [deployment.md](docs/guias/deployment.md)              |
+| Configurar el despliegue automático             | [github-actions.md](docs/referencia/github-actions.md) |
+| Saber qué va en el `.env`                       | [entorno.md](docs/referencia/entorno.md)               |
+| Entender rutas, prerenderizado, SEO y cabeceras | [arquitectura.md](docs/explicacion/arquitectura.md)    |
+| Usar o regenerar la marca                       | [marca.md](docs/explicacion/marca.md)                  |
 
 ## Estructura
 
