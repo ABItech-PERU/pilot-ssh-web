@@ -133,9 +133,9 @@ describe('KeysSheet', () => {
 
     expect(screen.getByText('Con contraseña')).toBeVisible()
     expect(screen.getByText(/Con llave SSH, Pilot puede rotarla sola/)).toBeVisible()
-    await usuario.click(screen.getByRole('button', { name: 'Pasar a llave SSH' }))
+    await usuario.click(screen.getByRole('button', { name: 'Usar llave SSH' }))
 
-    const dialogo = await screen.findByRole('dialog', { name: '¿Pasar a llave SSH?' })
+    const dialogo = await screen.findByRole('dialog', { name: '¿Usar llave SSH?' })
     expect(within(dialogo).getByText('deploy')).toBeVisible()
     expect(
       within(dialogo).getByText(/borra la contraseña guardada en Pilot/),

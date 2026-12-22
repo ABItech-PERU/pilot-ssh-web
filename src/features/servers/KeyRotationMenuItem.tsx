@@ -7,7 +7,7 @@ import { puedeGestionar } from '@/features/access/levels'
 import { accionDeLlave, isLlaveConAtencion } from '@/features/servers/key-security'
 import type { ServerUser } from '@/types/api'
 
-/** «Pasar a llave SSH» o «Rotar llave» en el menú de una credencial. Sin la
+/** «Usar llave SSH» o «Rotar llave» en el menú de una credencial. Sin la
  *  llave de host fijada sale desactivada y dice por qué. */
 export function KeyRotationMenuItem({
   credencial,

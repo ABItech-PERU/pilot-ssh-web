@@ -37,7 +37,7 @@ describe('KeyRotationMenuItem', () => {
   it('con contraseña ofrece pasar a llave y abre el diálogo', async () => {
     const onSelect = montar(credencial())
 
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Pasar a llave SSH' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Usar llave SSH' }))
 
     expect(onSelect).toHaveBeenCalled()
   })
@@ -51,7 +51,7 @@ describe('KeyRotationMenuItem', () => {
   it('sin llave de host sale desactivada y dice por qué', () => {
     montar(credencial({ server_has_host_key: false }))
 
-    const opcion = screen.getByRole('menuitem', { name: /Pasar a llave SSH/ })
+    const opcion = screen.getByRole('menuitem', { name: /Usar llave SSH/ })
     expect(opcion).toHaveAttribute('aria-disabled', 'true')
     expect(
       screen.getByText('Abra una terminal una vez para fijar la llave de host.'),
