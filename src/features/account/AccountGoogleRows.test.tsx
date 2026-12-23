@@ -3,7 +3,11 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CreatePasswordRow, GoogleAccountRow } from '@/features/account/AccountGoogleRows'
+import {
+  CreatePasswordRow,
+  GoogleAccountRow,
+  LinkGoogleRow,
+} from '@/features/account/AccountGoogleRows'
 import * as authApi from '@/features/auth/api'
 import type { CurrentUser, SocialAccount } from '@/types/api'
 
@@ -11,6 +15,11 @@ vi.mock('@/features/auth/api', async (original) => ({
   ...(await original<typeof import('@/features/auth/api')>()),
   unlinkSocialAccount: vi.fn().mockResolvedValue(undefined),
   requestPasswordReset: vi.fn().mockResolvedValue({ message: '' }),
+}))
+
+let socialLogin: Record<string, { client_id: string }> = {}
+vi.mock('@/features/sitio/use-sitio', () => ({
+  useSitio: () => ({ data: { social_login: socialLogin } }),
 }))
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
@@ -74,5 +83,32 @@ describe('CreatePasswordRow', () => {
     expect(toast.success).toHaveBeenCalledWith(
       'Le enviamos un enlace a ana@gmail.com para crearla.',
     )
+  })
+})
+
+describe('LinkGoogleRow', () => {
+  it('sin Google configurado en la API no se muestra', () => {
+    socialLogin = {}
+    montar(<LinkGoogleRow />)
+    expect(screen.queryByRole('button', { name: 'Vincular' })).toBeNull()
+  })
+
+  it('lleva a Google recordando que es para vincular', async () => {
+    socialLogin = { google: { client_id: 'cliente.apps' } }
+    const assign = vi.fn()
+    vi.stubGlobal('location', {
+      ...window.location,
+      assign,
+      origin: window.location.origin,
+    })
+    montar(<LinkGoogleRow />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Vincular' }))
+
+    expect(new URL(assign.mock.calls[0]?.[0] as string).hostname).toBe(
+      'accounts.google.com',
+    )
+    expect(JSON.parse(sessionStorage.getItem('pilotssh:google')!).modo).toBe('vincular')
+    vi.unstubAllGlobals()
   })
 })

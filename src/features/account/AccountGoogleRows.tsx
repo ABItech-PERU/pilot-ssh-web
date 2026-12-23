@@ -8,7 +8,9 @@ import { GoogleIcon } from '@/components/iconos-de-marca'
 import { SettingsRow } from '@/components/settings-section'
 import { Button } from '@/components/ui/button'
 import * as authApi from '@/features/auth/api'
+import { prepararViaje } from '@/features/auth/google'
 import { CLAVE_USUARIO } from '@/features/auth/session'
+import { useSitio } from '@/features/sitio/use-sitio'
 import { toApiError } from '@/lib/api-error'
 import type { CurrentUser, SocialAccount } from '@/types/api'
 
@@ -62,6 +64,40 @@ export function GoogleAccountRow({
         onConfirmar={() => desvincular.mutate()}
       />
     </>
+  )
+}
+
+/** Sin Google vinculado, lo vincula aunque su correo sea otro. Sin Google
+ *  configurado en la API, no se muestra. */
+export function LinkGoogleRow() {
+  const { data: sitio } = useSitio()
+  const [saliendo, setSaliendo] = useState(false)
+  const clientId = sitio?.social_login?.google?.client_id
+  if (!clientId) return null
+
+  const vincular = async () => {
+    setSaliendo(true)
+    window.location.assign(await prepararViaje(clientId, { modo: 'vincular' }))
+  }
+
+  return (
+    <SettingsRow
+      icono={GoogleIcon}
+      etiqueta="Google"
+      pista="Vincule su cuenta de Google para entrar con un clic."
+      acciones={
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={saliendo}
+          onClick={() => void vincular()}
+        >
+          Vincular
+        </Button>
+      }
+    >
+      Sin vincular
+    </SettingsRow>
   )
 }
 

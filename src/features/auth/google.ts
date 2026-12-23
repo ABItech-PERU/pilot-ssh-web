@@ -6,20 +6,32 @@
 const CLAVE = 'pilotssh:google'
 const AUTORIZAR = 'https://accounts.google.com/o/oauth2/v2/auth'
 
-/** Lo que se guarda al salir hacia Google y se recupera al volver. */
-export interface ViajeAGoogle {
-  state: string
-  verifier: string
+/** Entrar abre la sesión; vincular suma Google a la cuenta con sesión. */
+export type ModoDeGoogle = 'entrar' | 'vincular'
+
+interface DatosDelViaje {
+  modo?: ModoDeGoogle
   invitacion?: string
   desde?: string
 }
 
-export interface VueltaDeGoogle {
-  code: string
+/** Lo que se guarda al salir hacia Google y se recupera al volver. */
+export interface ViajeAGoogle extends DatosDelViaje {
+  state: string
   verifier: string
-  invitacion?: string
-  desde?: string
 }
+
+/** Con código, o cancelado en Google (sin código). */
+export type VueltaDeGoogle =
+  | {
+      estado: 'codigo'
+      code: string
+      verifier: string
+      modo: ModoDeGoogle
+      invitacion?: string
+      desde?: string
+    }
+  | { estado: 'cancelado'; modo: ModoDeGoogle }
 
 export function direccionDeVuelta(origen = window.location.origin): string {
   return `${origen}/auth/google`
@@ -44,7 +56,7 @@ export async function retoDe(verifier: string): Promise<string> {
 /** La dirección de Google para elegir la cuenta, y guarda el viaje. */
 export async function prepararViaje(
   clientId: string,
-  datos: { invitacion?: string; desde?: string } = {},
+  datos: DatosDelViaje = {},
 ): Promise<string> {
   const viaje: ViajeAGoogle = { state: aleatorio(), verifier: aleatorio(), ...datos }
   sessionStorage.setItem(CLAVE, JSON.stringify(viaje))
@@ -62,7 +74,7 @@ export async function prepararViaje(
   return `${AUTORIZAR}?${parametros}`
 }
 
-/** El código si la vuelta corresponde al viaje guardado; si no, `null`.
+/** La vuelta si corresponde al viaje guardado; si no, `null`.
  *  El viaje se borra siempre, porque cada código sirve una sola vez. */
 export function leerVuelta(parametros: URLSearchParams): VueltaDeGoogle | null {
   const guardado = sessionStorage.getItem(CLAVE)
@@ -70,13 +82,18 @@ export function leerVuelta(parametros: URLSearchParams): VueltaDeGoogle | null {
   if (!guardado) return null
 
   const viaje = JSON.parse(guardado) as ViajeAGoogle
-  const code = parametros.get('code')
   // Un `state` distinto es una vuelta que esta pestaña no pidió (CSRF).
-  if (!code || parametros.get('state') !== viaje.state) return null
+  if (parametros.get('state') !== viaje.state) return null
+
+  const modo = viaje.modo ?? 'entrar'
+  const code = parametros.get('code')
+  if (!code) return { estado: 'cancelado', modo }
 
   return {
+    estado: 'codigo',
     code,
     verifier: viaje.verifier,
+    modo,
     invitacion: viaje.invitacion,
     desde: viaje.desde,
   }

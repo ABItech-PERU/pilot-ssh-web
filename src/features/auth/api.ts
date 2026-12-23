@@ -6,6 +6,7 @@ import type {
   OnboardingState,
   Organization,
   SessionTokens,
+  SocialAccount,
   SocialLoginResponse,
   SocialProvider,
 } from '@/types/api'
@@ -130,6 +131,18 @@ export async function register(input: RegistrationInput) {
 /** Con la cookie y sin Bearer, porque el access puede estar caducado. */
 export async function logout() {
   await httpConCookie.post('/auth/logout')
+}
+
+/** Suma Google a la cuenta con sesión, aunque su correo sea otro. */
+export async function linkSocialAccount(
+  provider: SocialProvider,
+  input: { code: string; code_verifier: string },
+) {
+  const { data } = await http.post<SocialAccount>(
+    `/me/social-accounts/${provider}`,
+    input,
+  )
+  return data
 }
 
 export async function unlinkSocialAccount(id: string) {
