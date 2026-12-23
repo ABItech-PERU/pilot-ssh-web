@@ -1,10 +1,10 @@
 import { Loader2Icon } from 'lucide-react'
-import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { GoogleIcon } from '@/components/iconos-de-marca'
 import { Button } from '@/components/ui/button'
 import { prepararViaje } from '@/features/auth/google'
+import { useSalidaAGoogle } from '@/features/auth/use-salida-a-google'
 import { useSitio } from '@/features/sitio/use-sitio'
 
 const ENLACE = 'text-foreground font-medium underline-offset-2 hover:underline'
@@ -14,15 +14,14 @@ const ENLACE = 'text-foreground font-medium underline-offset-2 hover:underline'
 export function ContinuarConGoogle({ invitacion }: { invitacion?: string }) {
   const { data: sitio } = useSitio()
   const ubicacion = useLocation()
-  const [saliendo, setSaliendo] = useState(false)
+  const { saliendo, salir } = useSalidaAGoogle()
   const clientId = sitio?.social_login?.google?.client_id
 
   if (!clientId) return null
 
-  const continuar = async () => {
-    setSaliendo(true)
+  const continuar = () => {
     const desde = (ubicacion.state as { from?: string } | null)?.from
-    window.location.assign(await prepararViaje(clientId, { invitacion, desde }))
+    void salir(prepararViaje(clientId, { invitacion, desde }))
   }
 
   return (
@@ -32,7 +31,7 @@ export function ContinuarConGoogle({ invitacion }: { invitacion?: string }) {
         variant="outline"
         className="w-full"
         disabled={saliendo}
-        onClick={() => void continuar()}
+        onClick={continuar}
       >
         {saliendo ? <Loader2Icon className="animate-spin" /> : <GoogleIcon />}
         Continuar con Google

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -109,6 +109,26 @@ describe('LinkGoogleRow', () => {
       'accounts.google.com',
     )
     expect(JSON.parse(sessionStorage.getItem('pilotssh:google')!).modo).toBe('vincular')
+    vi.unstubAllGlobals()
+  })
+
+  it('vuelve a habilitarse si regresa de Google con el botón atrás', async () => {
+    socialLogin = { google: { client_id: 'cliente.apps' } }
+    vi.stubGlobal('location', {
+      ...window.location,
+      assign: vi.fn(),
+      origin: window.location.origin,
+    })
+    montar(<LinkGoogleRow />)
+    const boton = screen.getByRole('button', { name: 'Vincular' })
+
+    await userEvent.click(boton)
+    expect(boton).toBeDisabled()
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    expect(boton).toBeEnabled()
     vi.unstubAllGlobals()
   })
 })

@@ -9,6 +9,7 @@ import { SettingsRow } from '@/components/settings-section'
 import { Button } from '@/components/ui/button'
 import * as authApi from '@/features/auth/api'
 import { prepararViaje } from '@/features/auth/google'
+import { useSalidaAGoogle } from '@/features/auth/use-salida-a-google'
 import { CLAVE_USUARIO } from '@/features/auth/session'
 import { useSitio } from '@/features/sitio/use-sitio'
 import { toApiError } from '@/lib/api-error'
@@ -71,14 +72,9 @@ export function GoogleAccountRow({
  *  configurado en la API, no se muestra. */
 export function LinkGoogleRow() {
   const { data: sitio } = useSitio()
-  const [saliendo, setSaliendo] = useState(false)
+  const { saliendo, salir } = useSalidaAGoogle()
   const clientId = sitio?.social_login?.google?.client_id
   if (!clientId) return null
-
-  const vincular = async () => {
-    setSaliendo(true)
-    window.location.assign(await prepararViaje(clientId, { modo: 'vincular' }))
-  }
 
   return (
     <SettingsRow
@@ -90,7 +86,7 @@ export function LinkGoogleRow() {
           variant="outline"
           size="sm"
           disabled={saliendo}
-          onClick={() => void vincular()}
+          onClick={() => void salir(prepararViaje(clientId, { modo: 'vincular' }))}
         >
           Vincular
         </Button>
