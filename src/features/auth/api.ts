@@ -6,6 +6,8 @@ import type {
   OnboardingState,
   Organization,
   SessionTokens,
+  SocialLoginResponse,
+  SocialProvider,
 } from '@/types/api'
 
 export interface Credentials {
@@ -31,6 +33,23 @@ export interface RegistrationResponse {
 
 export async function login(credentials: Credentials) {
   const { data } = await http.post<LoginResponse>('/auth/login', credentials)
+  return data
+}
+
+export interface SocialLoginInput {
+  code: string
+  code_verifier: string
+  /** Solo cuenta si se crea la cuenta. */
+  terms_version: string
+  invitation?: string
+}
+
+/** Entra, o crea la cuenta, con el código que devolvió el proveedor. */
+export async function loginWithProvider(
+  provider: SocialProvider,
+  input: SocialLoginInput,
+) {
+  const { data } = await http.post<SocialLoginResponse>(`/auth/social/${provider}`, input)
   return data
 }
 
@@ -111,6 +130,10 @@ export async function register(input: RegistrationInput) {
 /** Con la cookie y sin Bearer, porque el access puede estar caducado. */
 export async function logout() {
   await httpConCookie.post('/auth/logout')
+}
+
+export async function unlinkSocialAccount(id: string) {
+  await http.delete(`/me/social-accounts/${id}`)
 }
 
 export async function fetchCurrentUser() {

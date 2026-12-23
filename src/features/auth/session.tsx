@@ -18,7 +18,13 @@ import {
   subscribe,
 } from '@/features/auth/token-store'
 import { restoreSession, SESION_CADUCADA } from '@/lib/http'
-import type { CurrentUser, SessionTokens, TwoFactorMethod } from '@/types/api'
+import type {
+  CurrentUser,
+  LoginResponse,
+  SessionTokens,
+  SocialProvider,
+  TwoFactorMethod,
+} from '@/types/api'
 import { fijarZona } from '@/lib/zona-horaria'
 
 export const CLAVE_USUARIO = ['current-user'] as const
@@ -35,6 +41,11 @@ interface SessionContextValue {
   /** Recuperando la sesión con la cookie, o con token y aún sin identidad. */
   isResolving: boolean
   signIn: (credentials: authApi.Credentials) => Promise<LoginResult>
+  /** Como `signIn`, y además dice si la cuenta se acaba de crear. */
+  signInWithProvider: (
+    provider: SocialProvider,
+    input: authApi.SocialLoginInput,
+  ) => Promise<LoginResult & { creada: boolean }>
   completeTwoFactor: (input: { challenge: string; code: string }) => Promise<CurrentUser>
   signOut: () => Promise<void>
 }
@@ -81,10 +92,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [cliente],
   )
 
-  const signIn = useCallback(
-    async (credentials: authApi.Credentials): Promise<LoginResult> => {
-      const respuesta = await authApi.login(credentials)
-
+  const resolver = useCallback(
+    (respuesta: LoginResponse): LoginResult => {
       if ('two_factor_required' in respuesta) {
         return {
           estado: 'dos_pasos',
@@ -96,6 +105,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return { estado: 'listo', user: abrir(respuesta) }
     },
     [abrir],
+  )
+
+  const signIn = useCallback(
+    async (credentials: authApi.Credentials) =>
+      resolver(await authApi.login(credentials)),
+    [resolver],
+  )
+
+  const signInWithProvider = useCallback(
+    async (provider: SocialProvider, input: authApi.SocialLoginInput) => {
+      const respuesta = await authApi.loginWithProvider(provider, input)
+      return { ...resolver(respuesta), creada: respuesta.created }
+    },
+    [resolver],
   )
 
   const completeTwoFactor = useCallback(
@@ -127,6 +150,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated: hasToken && Boolean(user),
     isResolving: isRestoring || (hasToken && isLoading),
     signIn,
+    signInWithProvider,
     completeTwoFactor,
     signOut,
   }

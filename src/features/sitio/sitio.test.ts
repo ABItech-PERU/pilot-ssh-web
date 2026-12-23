@@ -45,6 +45,7 @@ const SITIO: SiteInfo = {
     address: '',
   },
   social: { facebook: 'https://www.facebook.com/peruabitech', linkedin: '', github: '' },
+  social_login: {},
 }
 
 const OPCIONES = {
