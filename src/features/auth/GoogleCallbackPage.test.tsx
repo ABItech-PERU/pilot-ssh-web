@@ -1,17 +1,31 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import * as authApi from '@/features/auth/api'
 import { GoogleCallbackPage } from '@/features/auth/GoogleCallbackPage'
 import { ApiError } from '@/lib/api-error'
 import type { CurrentUser } from '@/types/api'
 
-const signInWithProvider = vi.fn()
+const sesion = vi.hoisted(() => ({
+  signInWithProvider: vi.fn(),
+  completeTwoFactor: vi.fn(),
+  isAuthenticated: false,
+  isResolving: false,
+}))
 vi.mock('@/features/auth/session', () => ({
-  useSession: () => ({ signInWithProvider, completeTwoFactor: vi.fn() }),
+  CLAVE_USUARIO: ['current-user'],
+  useSession: () => sesion,
 }))
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
+vi.mock('@/features/auth/api', async (original) => ({
+  ...(await original<typeof import('@/features/auth/api')>()),
+  linkSocialAccount: vi.fn(),
+}))
+
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('sonner', () => ({ toast }))
 
 function usuario(completado: boolean): CurrentUser {
   return { onboarding: { completed: completado } } as CurrentUser
@@ -31,24 +45,28 @@ function Destino() {
 
 function montar(busqueda = '?code=c-1&state=abc') {
   render(
-    <MemoryRouter initialEntries={[`/auth/google${busqueda}`]}>
-      <Routes>
-        <Route path="/auth/google" element={<GoogleCallbackPage />} />
-        <Route path="*" element={<Destino />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[`/auth/google${busqueda}`]}>
+        <Routes>
+          <Route path="/auth/google" element={<GoogleCallbackPage />} />
+          <Route path="*" element={<Destino />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
 beforeEach(() => {
   sessionStorage.clear()
-  signInWithProvider.mockReset()
+  vi.clearAllMocks()
+  sesion.isAuthenticated = false
+  sesion.isResolving = false
 })
 
-describe('GoogleCallbackPage', () => {
+describe('GoogleCallbackPage al entrar', () => {
   it('canjea el código con su verifier y abre el panel', async () => {
     guardarViaje()
-    signInWithProvider.mockResolvedValue({
+    sesion.signInWithProvider.mockResolvedValue({
       estado: 'listo',
       user: usuario(true),
       creada: false,
@@ -57,7 +75,7 @@ describe('GoogleCallbackPage', () => {
     montar()
 
     expect(await screen.findByText('En /app/servers')).toBeInTheDocument()
-    expect(signInWithProvider).toHaveBeenCalledWith('google', {
+    expect(sesion.signInWithProvider).toHaveBeenCalledWith('google', {
       code: 'c-1',
       code_verifier: 'v'.repeat(43),
       terms_version: expect.any(String),
@@ -67,7 +85,7 @@ describe('GoogleCallbackPage', () => {
 
   it('una cuenta nueva pasa por el alta guiada', async () => {
     guardarViaje()
-    signInWithProvider.mockResolvedValue({
+    sesion.signInWithProvider.mockResolvedValue({
       estado: 'listo',
       user: usuario(false),
       creada: true,
@@ -80,7 +98,7 @@ describe('GoogleCallbackPage', () => {
 
   it('una cuenta existente con invitación vuelve a aceptarla', async () => {
     guardarViaje({ invitacion: 'inv-1' })
-    signInWithProvider.mockResolvedValue({
+    sesion.signInWithProvider.mockResolvedValue({
       estado: 'listo',
       user: usuario(true),
       creada: false,
@@ -93,7 +111,7 @@ describe('GoogleCallbackPage', () => {
 
   it('con dos pasos pide el código', async () => {
     guardarViaje()
-    signInWithProvider.mockResolvedValue({
+    sesion.signInWithProvider.mockResolvedValue({
       estado: 'dos_pasos',
       challenge: 'desafio',
       email: 'an***@gmail.com',
@@ -108,7 +126,7 @@ describe('GoogleCallbackPage', () => {
 
   it('muestra el motivo si la API lo rechaza', async () => {
     guardarViaje()
-    signInWithProvider.mockRejectedValue(
+    sesion.signInWithProvider.mockRejectedValue(
       new ApiError(
         {
           message: 'No pudimos confirmar su cuenta de Google. Inténtelo de nuevo.',
@@ -130,10 +148,102 @@ describe('GoogleCallbackPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('sin viaje guardado no llama a la API', async () => {
+  it('al cancelar en Google lo dice y no llama a la API', async () => {
+    guardarViaje()
+
+    montar('?error=access_denied&state=abc')
+
+    expect(
+      await screen.findByText('No se completó el acceso con Google.'),
+    ).toBeInTheDocument()
+    expect(sesion.signInWithProvider).not.toHaveBeenCalled()
+  })
+
+  it('sin viaje guardado, como en otra pestaña, no llama a la API', async () => {
     montar()
 
     expect(await screen.findByText(/No pudimos completar el acceso/)).toBeInTheDocument()
-    expect(signInWithProvider).not.toHaveBeenCalled()
+    expect(sesion.signInWithProvider).not.toHaveBeenCalled()
+  })
+
+  it('volver atrás a una vuelta ya usada con la sesión abierta lleva al panel', async () => {
+    sesion.isAuthenticated = true
+
+    montar()
+
+    expect(await screen.findByText('En /app/servers')).toBeInTheDocument()
+    expect(sesion.signInWithProvider).not.toHaveBeenCalled()
+  })
+
+  it('espera a recuperar la sesión antes de usar el código', () => {
+    guardarViaje()
+    sesion.isResolving = true
+
+    montar()
+
+    expect(sesion.signInWithProvider).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('pilotssh:google')).not.toBeNull()
+  })
+})
+
+describe('GoogleCallbackPage al vincular desde la cuenta', () => {
+  beforeEach(() => {
+    sesion.isAuthenticated = true
+  })
+
+  it('vincula y vuelve a la cuenta', async () => {
+    guardarViaje({ modo: 'vincular' })
+    vi.mocked(authApi.linkSocialAccount).mockResolvedValue({} as never)
+
+    montar()
+
+    expect(await screen.findByText('En /app/settings')).toBeInTheDocument()
+    expect(authApi.linkSocialAccount).toHaveBeenCalledWith('google', {
+      code: 'c-1',
+      code_verifier: 'v'.repeat(43),
+    })
+    expect(toast.success).toHaveBeenCalledWith(
+      'Google vinculado. Ya puede entrar con él.',
+    )
+    expect(sesion.signInWithProvider).not.toHaveBeenCalled()
+  })
+
+  it('si la API lo rechaza, vuelve a la cuenta con el motivo', async () => {
+    guardarViaje({ modo: 'vincular' })
+    vi.mocked(authApi.linkSocialAccount).mockRejectedValue(
+      new ApiError(
+        {
+          message: 'Esa cuenta de Google ya está vinculada a otra cuenta de Pilot SSH.',
+          code: 'cuenta_externa_en_uso',
+        },
+        400,
+      ),
+    )
+
+    montar()
+
+    expect(await screen.findByText('En /app/settings')).toBeInTheDocument()
+    expect(toast.error).toHaveBeenCalledWith(
+      'Esa cuenta de Google ya está vinculada a otra cuenta de Pilot SSH.',
+    )
+  })
+
+  it('al cancelar en Google vuelve a la cuenta sin vincular', async () => {
+    guardarViaje({ modo: 'vincular' })
+
+    montar('?error=access_denied&state=abc')
+
+    expect(await screen.findByText('En /app/settings')).toBeInTheDocument()
+    expect(authApi.linkSocialAccount).not.toHaveBeenCalled()
+  })
+
+  it('si la sesión se cerró mientras tanto, pide entrar de nuevo', async () => {
+    sesion.isAuthenticated = false
+    guardarViaje({ modo: 'vincular' })
+
+    montar()
+
+    expect(await screen.findByText(/La sesión se cerró/)).toBeInTheDocument()
+    expect(authApi.linkSocialAccount).not.toHaveBeenCalled()
   })
 })

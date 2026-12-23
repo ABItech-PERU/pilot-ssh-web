@@ -18,7 +18,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AccountActivity } from '@/features/account/AccountActivity'
 import { AccountAvatar } from '@/features/account/AccountAvatar'
 import { AccountEmailDialog } from '@/features/account/AccountEmailDialog'
-import { CreatePasswordRow, GoogleAccountRow } from '@/features/account/AccountGoogleRows'
+import {
+  CreatePasswordRow,
+  GoogleAccountRow,
+  LinkGoogleRow,
+} from '@/features/account/AccountGoogleRows'
 import {
   AccountNameDialog,
   AccountPasswordDialog,
@@ -158,9 +162,13 @@ export function AccountPage() {
             </span>
           )}
         </SettingsRow>
-        {user.social_accounts.map((cuenta) => (
-          <GoogleAccountRow key={cuenta.id} user={user} cuenta={cuenta} />
-        ))}
+        {user.social_accounts.length > 0 ? (
+          user.social_accounts.map((cuenta) => (
+            <GoogleAccountRow key={cuenta.id} user={user} cuenta={cuenta} />
+          ))
+        ) : (
+          <LinkGoogleRow />
+        )}
       </SettingsSection>
 
       <OpenSessions />

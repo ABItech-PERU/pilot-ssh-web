@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -55,17 +55,23 @@ describe('ContinuarConGoogle', () => {
     )
   })
 
-  it('dice que continuar acepta los términos y la política', () => {
+  it('vuelve a habilitarse si regresa de Google con el botón atrás', async () => {
     socialLogin = { google: { client_id: 'cliente.apps' } }
     montar()
+    const boton = screen.getByRole('button', { name: 'Continuar con Google' })
 
-    expect(screen.getByRole('link', { name: 'Términos' })).toHaveAttribute(
-      'href',
-      '/terms',
-    )
-    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute(
-      'href',
-      '/privacy',
-    )
+    await userEvent.click(boton)
+    expect(boton).toBeDisabled()
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    expect(boton).toBeEnabled()
+  })
+
+  it('no lleva los términos bajo el botón', () => {
+    socialLogin = { google: { client_id: 'cliente.apps' } }
+    montar()
+    expect(screen.queryByRole('link', { name: 'Términos' })).toBeNull()
   })
 })

@@ -38,8 +38,10 @@ describe('leerVuelta', () => {
     const vuelta = leerVuelta(new URLSearchParams('code=c-1&state=abc'))
 
     expect(vuelta).toEqual({
+      estado: 'codigo',
       code: 'c-1',
       verifier: 'v'.repeat(43),
+      modo: 'entrar',
       invitacion: undefined,
       desde: '/app/servers/1',
     })
@@ -55,8 +57,26 @@ describe('leerVuelta', () => {
     expect(leerVuelta(new URLSearchParams('code=c-1&state=abc'))).toBeNull()
   })
 
-  it('sin código, como al cancelar en Google, no hay vuelta', () => {
+  it('sin código, como al cancelar en Google, la vuelta dice cancelado', () => {
     guardar()
-    expect(leerVuelta(new URLSearchParams('error=access_denied&state=abc'))).toBeNull()
+    expect(leerVuelta(new URLSearchParams('error=access_denied&state=abc'))).toEqual({
+      estado: 'cancelado',
+      modo: 'entrar',
+    })
+  })
+
+  it('recuerda que el viaje era para vincular', async () => {
+    const url = new URL(await prepararViaje('cliente.apps', { modo: 'vincular' }))
+    const state = url.searchParams.get('state')
+
+    const vuelta = leerVuelta(new URLSearchParams(`code=c-2&state=${state}`))
+
+    expect(vuelta).toMatchObject({ estado: 'codigo', code: 'c-2', modo: 'vincular' })
+  })
+
+  it('un segundo uso de la misma vuelta ya no sirve', () => {
+    guardar()
+    leerVuelta(new URLSearchParams('code=c-1&state=abc'))
+    expect(leerVuelta(new URLSearchParams('code=c-1&state=abc'))).toBeNull()
   })
 })

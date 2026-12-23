@@ -43,10 +43,17 @@ export const rutas: RouteObject[] = [
       },
 
       {
-        // Sin guard. La invitación se lee con o sin sesión, y una cuenta
-        // creada con Google crea su contraseña con el enlace del correo.
+        // Sin guard, porque estas rutas sirven con o sin sesión. La vuelta de
+        // Google sirve para entrar y para vincular desde la cuenta.
         element: <GuestLayout />,
         children: [
+          {
+            path: 'auth/google',
+            lazy: async () => ({
+              Component: (await import('@/features/auth/GoogleCallbackPage'))
+                .GoogleCallbackPage,
+            }),
+          },
           {
             path: 'reset-password',
             lazy: async () => ({
@@ -80,13 +87,6 @@ export const rutas: RouteObject[] = [
                 path: 'register',
                 lazy: async () => ({
                   Component: (await import('@/features/auth/RegisterPage')).RegisterPage,
-                }),
-              },
-              {
-                path: 'auth/google',
-                lazy: async () => ({
-                  Component: (await import('@/features/auth/GoogleCallbackPage'))
-                    .GoogleCallbackPage,
                 }),
               },
               {

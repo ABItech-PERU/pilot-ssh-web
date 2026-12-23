@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertCircleIcon, Loader2Icon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -5,26 +6,31 @@ import { toast } from 'sonner'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import * as authApi from '@/features/auth/api'
 import { leerVuelta, type VueltaDeGoogle } from '@/features/auth/google'
 import { TwoFactorStep } from '@/features/auth/TwoFactorStep'
-import { type LoginResult, useSession } from '@/features/auth/session'
+import { CLAVE_USUARIO, type LoginResult, useSession } from '@/features/auth/session'
 import { TERMS_VERSION } from '@/features/legal/vigencia'
 import type { VueltaALaInvitacion } from '@/features/members/use-invitacion'
 import { toApiError } from '@/lib/api-error'
 import type { CurrentUser } from '@/types/api'
 
 const SIN_VIAJE = 'No pudimos completar el acceso con Google. Vuelva a intentarlo.'
+const CANCELADO = 'No se completó el acceso con Google.'
+const AJUSTES = '/app/settings'
 
 type Pendiente = Omit<Extract<LoginResult, { estado: 'dos_pasos' }>, 'estado'>
+type Codigo = Extract<VueltaDeGoogle, { estado: 'codigo' }>
 
-/** Adonde vuelve Google con el código. Lo canjea y abre la sesión. */
+/** Adonde vuelve Google. Abre la sesión, o vincula Google a la cuenta. */
 export function GoogleCallbackPage() {
   const [parametros] = useSearchParams()
-  const { signInWithProvider } = useSession()
+  const { signInWithProvider, isAuthenticated, isResolving } = useSession()
+  const cliente = useQueryClient()
   const navegar = useNavigate()
   const [fallo, setFallo] = useState<string | null>(null)
   const [pendiente, setPendiente] = useState<Pendiente | null>(null)
-  const vuelta = useRef<VueltaDeGoogle | null>(null)
+  const vuelta = useRef<Codigo | null>(null)
   // El código sirve una vez y el modo estricto corre el efecto dos veces.
   const iniciado = useRef(false)
 
@@ -41,17 +47,7 @@ export function GoogleCallbackPage() {
     })
   }
 
-  useEffect(() => {
-    if (iniciado.current) return
-    iniciado.current = true
-
-    vuelta.current = leerVuelta(parametros)
-    const datos = vuelta.current
-    if (!datos) {
-      setFallo(SIN_VIAJE)
-      return
-    }
-
+  const entrar = (datos: Codigo) =>
     signInWithProvider('google', {
       code: datos.code,
       code_verifier: datos.verifier,
@@ -70,9 +66,49 @@ export function GoogleCallbackPage() {
         continuar(resultado.user, resultado.creada)
       })
       .catch((error: unknown) => setFallo(toApiError(error).message))
-    // Corre una sola vez al llegar, porque la vuelta no cambia.
+
+  const vincular = (datos: Codigo) =>
+    authApi
+      .linkSocialAccount('google', { code: datos.code, code_verifier: datos.verifier })
+      .then(async () => {
+        await cliente.invalidateQueries({ queryKey: CLAVE_USUARIO })
+        toast.success('Google vinculado. Ya puede entrar con él.')
+      })
+      .catch((error: unknown) => toast.error(toApiError(error).message))
+      .finally(() => navegar(AJUSTES, { replace: true }))
+
+  useEffect(() => {
+    // Al volver de Google la página se recarga y la sesión tarda en recuperarse
+    if (isResolving || iniciado.current) return
+    iniciado.current = true
+
+    const datos = leerVuelta(parametros)
+    if (!datos) {
+      // Volver atrás a una vuelta ya usada, con la sesión abierta
+      if (isAuthenticated) navegar('/app/servers', { replace: true })
+      else setFallo(SIN_VIAJE)
+      return
+    }
+
+    if (datos.estado === 'cancelado') {
+      if (datos.modo === 'vincular') navegar(AJUSTES, { replace: true })
+      else setFallo(CANCELADO)
+      return
+    }
+
+    vuelta.current = datos
+    if (datos.modo === 'entrar') {
+      void entrar(datos)
+      return
+    }
+    if (!isAuthenticated) {
+      setFallo('La sesión se cerró. Inicie sesión y vuelva a vincular Google.')
+      return
+    }
+    void vincular(datos)
+    // Corre una sola vez, cuando la sesión ya se resolvió.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isResolving])
 
   if (pendiente) {
     return (
@@ -106,7 +142,7 @@ export function GoogleCallbackPage() {
   return (
     <div className="grid place-items-center gap-3 py-10" role="status" aria-live="polite">
       <Loader2Icon className="text-muted-foreground size-6 animate-spin" />
-      <p className="text-muted-foreground text-sm">Entrando con Google…</p>
+      <p className="text-muted-foreground text-sm">Conectando con Google…</p>
     </div>
   )
 }
