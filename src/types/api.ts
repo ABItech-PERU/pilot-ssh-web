@@ -58,9 +58,11 @@ export interface OnboardingState {
   account_message: string
 }
 
+export type SocialProvider = 'google'
+
 export interface SocialAccount {
   id: string
-  provider: string
+  provider: SocialProvider
   email: string
   avatar_url: string
   connected_at: string
@@ -86,6 +88,8 @@ export interface CurrentUser {
   avatar_url: string | null
   /** Sin confirmar no hay bono de bienvenida ni cuota gratuita diaria. */
   has_verified_email: boolean
+  /** Una cuenta creada con Google nace sin contraseña. */
+  has_password: boolean
   /** Hasta cuándo vale el código que ya tiene. Null si no hay uno vivo. */
   email_code_expires_at: string | null
   /** Donde se leen sus horas y se cortan sus días. En blanco hasta que
@@ -115,6 +119,9 @@ export interface TwoFactorChallenge {
 }
 
 export type LoginResponse = SessionTokens | TwoFactorChallenge
+
+/** Como el login; `created` dice si la cuenta nació en este paso. */
+export type SocialLoginResponse = LoginResponse & { created: boolean }
 
 /** El refresh rota en la cookie; el cuerpo solo trae el access. */
 export interface RefreshResponse {
@@ -992,6 +999,8 @@ export interface SiteInfo {
   support: { email: string; phone: string; whatsapp: string }
   company: { name: string; legal_name: string; ruc: string; address: string }
   social: { facebook: string; linkedin: string; github: string }
+  /** Proveedores para entrar, con su client ID público. Vacío si no hay. */
+  social_login: Partial<Record<SocialProvider, { client_id: string }>>
 }
 
 export interface PublicPricing {

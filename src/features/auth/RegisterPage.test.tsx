@@ -18,6 +18,8 @@ vi.mock('@/components/theme-provider', () => ({
   useTheme: () => ({ resolvedTheme: 'dark' }),
 }))
 
+vi.mock('@/features/sitio/use-sitio', () => ({ useSitio: () => ({ data: undefined }) }))
+
 const signIn = vi.fn()
 vi.mock('@/features/auth/session', () => ({ useSession: () => ({ signIn }) }))
 

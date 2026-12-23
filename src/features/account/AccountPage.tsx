@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AccountActivity } from '@/features/account/AccountActivity'
 import { AccountAvatar } from '@/features/account/AccountAvatar'
 import { AccountEmailDialog } from '@/features/account/AccountEmailDialog'
+import { CreatePasswordRow, GoogleAccountRow } from '@/features/account/AccountGoogleRows'
 import {
   AccountNameDialog,
   AccountPasswordDialog,
@@ -122,13 +123,17 @@ export function AccountPage() {
         >
           <span className="font-machine">{user.email}</span>
         </SettingsRow>
-        <SettingsRow
-          icono={LockKeyholeIcon}
-          etiqueta="Contraseña"
-          onEditar={() => setEditando('clave')}
-        >
-          <span className="font-machine tracking-widest">••••••••</span>
-        </SettingsRow>
+        {user.has_password ? (
+          <SettingsRow
+            icono={LockKeyholeIcon}
+            etiqueta="Contraseña"
+            onEditar={() => setEditando('clave')}
+          >
+            <span className="font-machine tracking-widest">••••••••</span>
+          </SettingsRow>
+        ) : (
+          <CreatePasswordRow user={user} />
+        )}
         <SettingsRow
           icono={ShieldCheckIcon}
           etiqueta="Verificación en dos pasos"
@@ -153,17 +158,9 @@ export function AccountPage() {
             </span>
           )}
         </SettingsRow>
-        {user.social_accounts.length > 0 && (
-          <SettingsRow icono={MailIcon} etiqueta="Cuentas conectadas">
-            <span className="flex flex-wrap justify-end gap-1.5">
-              {user.social_accounts.map((cuenta) => (
-                <Badge key={cuenta.provider} variant="secondary" className="font-normal">
-                  {cuenta.email}
-                </Badge>
-              ))}
-            </span>
-          </SettingsRow>
-        )}
+        {user.social_accounts.map((cuenta) => (
+          <GoogleAccountRow key={cuenta.id} user={user} cuenta={cuenta} />
+        ))}
       </SettingsSection>
 
       <OpenSessions />

@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label'
 import * as authApi from '@/features/auth/api'
 import { FieldError } from '@/components/field-error'
 import { AuthFormSkeleton } from '@/features/auth/AuthFormSkeleton'
+import { ContinuarConGoogle } from '@/features/auth/ContinuarConGoogle'
 import { SubmitConEspera } from '@/features/auth/SubmitConEspera'
 import { useSession } from '@/features/auth/session'
 import { TERMS_VERSION } from '@/features/legal/vigencia'
@@ -158,6 +159,8 @@ function FormularioDeAlta({ invitacion }: { invitacion: InvitacionPendiente | nu
           <AlertDescription>{avisoGeneral}</AlertDescription>
         </Alert>
       )}
+
+      <ContinuarConGoogle invitacion={invitacion?.token} />
 
       <form onSubmit={crearCuenta} className="space-y-5" noValidate>
         <div className="space-y-2">

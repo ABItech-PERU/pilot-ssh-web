@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { AuthFormSkeleton } from '@/features/auth/AuthFormSkeleton'
+import { ContinuarConGoogle } from '@/features/auth/ContinuarConGoogle'
 import { SubmitConEspera } from '@/features/auth/SubmitConEspera'
 import { TwoFactorStep } from '@/features/auth/TwoFactorStep'
 import { type LoginResult, useSession } from '@/features/auth/session'
@@ -134,6 +135,8 @@ function FormularioDeAcceso({ invitacion }: { invitacion: InvitacionPendiente | 
           <AlertDescription>{avisoGeneral}</AlertDescription>
         </Alert>
       )}
+
+      <ContinuarConGoogle invitacion={invitacion?.token} />
 
       <form onSubmit={entrar} className="space-y-5" noValidate>
         <div className="space-y-2">

@@ -17,18 +17,20 @@ la API, en cada petición.
 <details>
 <summary><strong>Todas las rutas</strong></summary>
 
-| Ruta                                                                    | Layout                      | Quién entra                          |
-| ----------------------------------------------------------------------- | --------------------------- | ------------------------------------ |
-| `/` · `/pricing` · `/security` · `/terms` · `/privacy`                  | `PublicLayout`              | Cualquiera                           |
-| `/login` · `/register`                                                  | `GuestLayout`               | Solo quien no ha entrado             |
-| `/onboarding`                                                           | _(propio)_                  | Autenticado                          |
-| `/app/servers` · `/app/credentials`                                     | `AppLayout`                 | Autenticado                          |
-| `/app/servers/:id` y sus pestañas `credentials`, `accesses`, `sessions` | `AppLayout`                 | Autenticado                          |
-| `/app/credits` y sus pestañas `transactions`, `usage`, `topups`         | `AppLayout`                 | Autenticado                          |
-| `/app/credentials/:id`                                                  | `AppLayout`                 | Autenticado                          |
-| `/app/organization`                                                     | `AppLayout`                 | Autenticado                          |
-| `/app/servers/:id/terminal`                                             | _(propio, pantalla entera)_ | Autenticado                          |
-| `/backoffice/*`                                                         | `PlatformLayout`            | Personal de Pilot SSH, con dos pasos |
+| Ruta                                                                    | Layout                      | Quién entra                                              |
+| ----------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------- |
+| `/` · `/pricing` · `/security` · `/terms` · `/privacy`                  | `PublicLayout`              | Cualquiera                                               |
+| `/login` · `/register`                                                  | `GuestLayout`               | Solo quien no ha entrado                                 |
+| `/auth/google`                                                          | `GuestLayout`               | Solo quien no ha entrado. Vuelta de Google con el código |
+| `/reset-password` · `/invitations/:token`                               | `GuestLayout`               | Cualquiera, con o sin sesión                             |
+| `/onboarding`                                                           | _(propio)_                  | Autenticado                                              |
+| `/app/servers` · `/app/credentials`                                     | `AppLayout`                 | Autenticado                                              |
+| `/app/servers/:id` y sus pestañas `credentials`, `accesses`, `sessions` | `AppLayout`                 | Autenticado                                              |
+| `/app/credits` y sus pestañas `transactions`, `usage`, `topups`         | `AppLayout`                 | Autenticado                                              |
+| `/app/credentials/:id`                                                  | `AppLayout`                 | Autenticado                                              |
+| `/app/organization`                                                     | `AppLayout`                 | Autenticado                                              |
+| `/app/servers/:id/terminal`                                             | _(propio, pantalla entera)_ | Autenticado                                              |
+| `/backoffice/*`                                                         | `PlatformLayout`            | Personal de Pilot SSH, con dos pasos                     |
 
 </details>
 
