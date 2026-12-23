@@ -69,17 +69,9 @@ describe('ContinuarConGoogle', () => {
     expect(boton).toBeEnabled()
   })
 
-  it('dice que continuar acepta los términos y la política', () => {
+  it('no lleva los términos bajo el botón', () => {
     socialLogin = { google: { client_id: 'cliente.apps' } }
     montar()
-
-    expect(screen.getByRole('link', { name: 'Términos' })).toHaveAttribute(
-      'href',
-      '/terms',
-    )
-    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute(
-      'href',
-      '/privacy',
-    )
+    expect(screen.queryByRole('link', { name: 'Términos' })).toBeNull()
   })
 })
