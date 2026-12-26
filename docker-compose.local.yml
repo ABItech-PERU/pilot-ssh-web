@@ -4,7 +4,7 @@
 services:
   app:
     # Igual que el Dockerfile, o npm reescribe el lockfile
-    image: node:26.14.0-alpine3.24
+    image: node:26.15.0-alpine3.24
     working_dir: /app
     # npm ci no toca el lockfile; solo reinstala si cambio desde la ultima vez
     command: >-
